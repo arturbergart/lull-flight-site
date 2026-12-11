@@ -47,9 +47,7 @@
     const btn = $('cf-dbtn'), slot = $('cf-ds'), inp = $('cf-d');
     if (btn && slot && inp) {
       const loc = L('ru-RU', 'en-GB'), d0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()), dMax = new Date(d0.getTime() + 300 * 864e5);
-      const fmt = v => { const x = new Date(v + 'T00:00'), dd = Math.round((x - d0) / 864e5);
-        const w = dd === 0 ? L('Сегодня', 'Today') : dd === 1 ? L('Завтра', 'Tomorrow') : x.toLocaleDateString(loc, { weekday: 'short' });
-        return `${w}, ${x.toLocaleDateString(loc, { day: 'numeric', month: 'long' })}`; };
+      const fmt = v => new Date(v + 'T00:00').toLocaleDateString(loc, { day: 'numeric', month: 'long' });
       const show = () => { btn.textContent = fmt(inp.value); }; show();
       const cal = document.createElement('div'); cal.className = 'cal'; cal.hidden = true; cal.setAttribute('role', 'dialog'); cal.setAttribute('aria-label', L('Дата вылета', 'Departure date')); slot.appendChild(cal);
       let ym = null;
