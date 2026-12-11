@@ -1,7 +1,7 @@
 // «Проверьте свой рейс»: маршрут считается здесь (бесплатно), рейсы — с сервера Lull (/site/departures)
 // с невидимой проверкой «не робот». Правила сервера: 5 поисков в день, своя доля квоты, иначе — маршрут без расписания.
 // Выбранный рейс → одна фраза о погоде; подробности — в приложении.
-{
+(() => { // a function scope: names inside must not leak to window (window.turnstile is Cloudflare's)
   const API = 'https://lull-api.lullflight.workers.dev/site/departures';
   const SITEKEY = '0x4AAAAAAGgbLInsOPymwqWq'; // Cloudflare Turnstile, открытый ключ (lullflight.app)
   const $ = id => document.getElementById(id);
@@ -87,7 +87,7 @@
 
   // ---------- Turnstile: invisible, one token per search ----------
   let tsReady = null, tsId = null;
-  function turnstile(){
+  function tsToken(){
     if (!tsReady) tsReady = new Promise((ok, no) => {
       window.lullTs = () => ok(); const s = document.createElement('script');
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=lullTs'; s.async = true; s.onerror = () => no(new Error('ts')); document.head.appendChild(s);
@@ -190,7 +190,7 @@
     const cres = $('cres'); if (cres && cres.hidden) { cres.hidden = false; }
     say(L('<p class="muted">Ищем рейсы…</p>', '<p class="muted">Looking for flights…</p>')); $('cf-go').disabled = true;
     try {
-      const t = await turnstile();
+      const t = await tsToken();
       const res = await fetch(`${API}?a=${r.a[0]}&b=${r.b[0]}&d=${d.value}&t=${encodeURIComponent(t)}`);
       const j = await res.json().catch(() => ({}));
       if (res.status === 429 && j.error === 'daily') say(L(`<p class="note">Сегодня вы уже искали ${j.limit} раз. Остальные рейсы — в приложении Lull.</p>`, `<p class="note">You have searched ${j.limit} times today. More flights are in the Lull app.</p>`));
@@ -219,4 +219,4 @@
   });
   window.__lullSearch = search;
   window.__lullTest = { verdict, load, ap: c => BY[c] };
-}
+})();
