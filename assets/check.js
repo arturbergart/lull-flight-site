@@ -93,7 +93,7 @@
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=lullTs'; s.async = true; s.onerror = () => no(new Error('ts')); document.head.appendChild(s);
     });
     return tsReady.then(() => new Promise((ok, no) => {
-      const opts = { sitekey: SITEKEY, size: 'invisible', execution: 'execute', callback: t => ok(t), 'error-callback': () => no(new Error('ts')) };
+      const opts = { sitekey: SITEKEY, execution: 'execute', appearance: 'interaction-only', callback: t => ok(t), 'error-callback': () => no(new Error('ts')) };
       if (tsId !== null) window.turnstile.remove(tsId);
       tsId = window.turnstile.render('#ts', opts); window.turnstile.execute(tsId);
       setTimeout(() => no(new Error('ts timeout')), 15000);
