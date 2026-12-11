@@ -1,48 +1,301 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="apple-itunes-app" content="app-id=6835087575">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-itunes-app" content="app-id=6835087575">
 <title>Lull Flight · Летайте спокойно</title>
-<meta name="description" content="Спокойный спутник для тех, кто волнуется в полёте: помощь при турбулентности в одно касание, объяснение каждого звука, звуки для сна и спокойная игра. Работает в авиарежиме.">
+<meta name="description" content="Спутник в самолёте: объясняет каждый звук и этап полёта, помогает дышать ровно, когда трясёт, и заранее показывает погоду на маршруте.">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="alternate" hreflang="en" href="https://lullflight.app/">
 <link rel="alternate" hreflang="ru" href="https://lullflight.app/ru/">
+<link rel="canonical" href="https://lullflight.app/ru/">
 <meta property="og:title" content="Lull Flight · Летайте спокойно">
-<meta property="og:description" content="Спокойный спутник для тех, кто волнуется в полёте: помощь при турбулентности в одно касание, объяснение каждого звука, звуки для сна и спокойная игра. Работает в авиарежиме.">
-<meta property="og:image" content="https://lullflight.app/img/ru-5.jpg">
+<meta property="og:description" content="Спутник в самолёте: объясняет каждый звук и этап полёта, помогает дышать ровно, когда трясёт, и заранее показывает погоду на маршруте.">
+<meta property="og:image" content="https://lullflight.app/assets/og-ru.jpg">
+<meta property="og:url" content="https://lullflight.app/ru/">
 <link rel="preload" href="/fonts/jost.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/style.css">
+<style>
+/* Рекламная страница Lull Flight. Только токены приложения: бумага, тушь, линии, приглушённый, белый; Jost 300/400/500.
+   Все экраны — настоящие снимки приложения (пробный полёт Лондон → Нью-Йорк, данные ECMWF из нашего сервера). */
+@font-face{font-family:Jost;src:url(/fonts/jost.woff) format("woff");font-weight:100 900;font-display:swap}
+:root{--paper:#F6F4EE;--ink:#111111;--line:#D8D2C7;--mute:#66655F;--white:#FFFFFF;--sans:"Jost","Futura","Avenir Next",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+.w{max-width:1240px;margin:0 auto;padding:0 max(4vw,20px)}
+.cap{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+h1,h2,h3{font-weight:300;margin:0;letter-spacing:-.005em}
+h2{font-size:clamp(34px,4.2vw,54px);line-height:1.06}
+.lead{font-size:19px;color:#333;max-width:30em}
+.pill{display:inline-flex;align-items:center;gap:10px;border-radius:99px;padding:15px 26px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;border:1px solid var(--ink);white-space:nowrap;font-family:var(--sans);background:transparent;color:var(--ink);cursor:pointer}
+.pill.dark{background:var(--ink);color:var(--paper)}
+.pill svg{width:16px;height:16px}
+.phone{position:relative;border-radius:44px;overflow:hidden;background:var(--white);box-shadow:0 0 0 1.5px var(--ink),0 40px 80px -36px rgba(17,17,17,.4);aspect-ratio:393/852}
+.phone img,.phone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qr{display:flex;gap:14px;align-items:center;font-size:14px;color:var(--mute)}
+.qr img{width:86px;height:86px;padding:9px;background:var(--white);border:1px solid var(--line);border-radius:16px}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;padding-block:24px;gap:20px}
+.brand{display:inline-flex;align-items:center;gap:10px;letter-spacing:.42em;font-weight:500;font-size:15px}
+.brand svg{width:26px;height:26px}
+.top nav{display:flex;gap:30px;font-size:15px;color:#333}
+.top .pill{padding:11px 20px}
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-block:20px 90px}
+.hero h1{font-size:clamp(56px,7vw,96px);line-height:.98;margin:18px 0 24px}
+.hero .cta{display:flex;gap:28px;align-items:center;margin-top:34px;flex-wrap:wrap}
+.duo{position:relative;height:640px}
+.duo .phone{position:absolute;width:270px}
+.duo .a{left:0;top:70px}
+.duo .b{right:0;top:0}
+.hero2{padding-top:30px;overflow:hidden}
+.hero2 h1{font-size:clamp(56px,7.4vw,104px);line-height:.98;margin:16px 0 22px}
+.hs2{display:flex;gap:10px;align-items:center;max-width:1000px;margin:34px auto 0;background:var(--white);border:1px solid var(--line);border-radius:99px;padding:10px 10px 10px 26px;box-shadow:0 24px 50px -30px rgba(17,17,17,.35)}
+.hs2 .q{white-space:nowrap;margin-right:6px}
+.hs2 .ac{flex:1 1 160px}
+.hs2 .inp{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 6px;font-size:17px;background:transparent}
+.hs2 .dpin{flex:0 1 150px}
+.trio{display:flex;justify-content:center;gap:34px;margin-top:56px;height:470px;align-items:flex-start}
+.trio .phone{width:250px;flex:none}
+.trio .mid{margin-top:-30px}
+@media (max-width:980px){.hs2{flex-wrap:wrap;border-radius:28px;padding:16px}.hs2 .q{width:100%;text-align:left}.trio .phone:not(.mid){display:none}}
+.hres{max-width:1000px;margin:18px auto 0;text-align:left}
+.hres .result{margin-top:0}
+/* flight search */
+.ac{position:relative;flex:1 1 220px}
+.ac .inp{width:100%}
+input.inp{font:inherit;font-size:17px;color:var(--ink);outline:none}
+input.inp:focus-visible{box-shadow:0 0 0 3px rgba(17,17,17,.15)}
+.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;margin:0;padding:6px;list-style:none;background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 40px -20px rgba(17,17,17,.3)}
+.sug li{padding:10px 14px;border-radius:12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+.sug li small{color:var(--mute);letter-spacing:.14em}
+.sug li[aria-selected=true],.sug li:hover{background:var(--paper)}
+.muted{color:var(--mute);margin:0}
+.fl{list-style:none;margin:0;padding:0}
+.fl li{border-top:1px solid var(--line)}
+.fl li:first-child{border-top:0}
+.fl button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:5.5em 1fr auto;gap:12px;padding:10px 12px;border-radius:14px;font-variant-numeric:tabular-nums}
+.fl button:hover{background:var(--paper)}
+.fl button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.fl button[aria-pressed=true] span,.fl button[aria-pressed=true] em{color:var(--paper)}
+.fl button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.verdict{margin-top:16px;padding:18px 20px;border:1px solid var(--ink);border-radius:18px}
+.verdict .v{font-size:22px;font-weight:300;line-height:1.35;margin:8px 0 6px}
+.verdict .muted{margin:0}
+/* search in the first screen */
+.hs{background:var(--white);border:1px solid var(--line);border-radius:28px;padding:18px 18px 18px 22px;box-shadow:0 24px 50px -30px rgba(17,17,17,.35)}
+.hs .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.hs .ac{flex:1 1 170px}
+.hs .inp{padding:13px 18px;font-size:16px;border-width:1px}
+.hs .dpin{flex:0 1 160px}
+.fl b{font-weight:400;font-size:19px}
+.fl span{color:#333}
+.fl em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap}
+.note{border:1px dashed var(--mute);border-radius:18px;padding:14px 18px;margin:0}
+/* weather */
+.wx{padding-block:110px 90px;border-top:1px solid var(--line)}
+.wx-grid{display:grid;grid-template-columns:1fr 340px 1fr;gap:56px;align-items:center;margin-top:56px}
+.tabs{display:flex;flex-direction:column}
+.tab{all:unset;box-sizing:border-box;cursor:pointer;padding:22px 0;border-top:1px solid var(--line);display:block}
+.tab:last-child{border-bottom:1px solid var(--line)}
+.tab h3{font-size:26px;display:flex;justify-content:space-between;align-items:center}
+.tab h3::after{content:"";width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink)}
+.tab[aria-selected=true] h3::after{background:var(--ink)}
+.tab p{margin:6px 0 0;color:#333;font-size:16px;max-height:0;overflow:hidden;transition:max-height .5s}
+.tab[aria-selected=true] p{max-height:120px}
+.tab:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.wx .phone>*{opacity:0;transition:opacity .5s}.wx .phone>.on{opacity:1}
+.says{font-size:24px;line-height:1.35;font-weight:300}
+.says small{display:block;margin-top:16px;font-size:14px;color:var(--mute);line-height:1.5}
+.plus{display:inline-flex;gap:8px;align-items:center;margin-top:26px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;border:1px solid var(--ink);border-radius:99px;padding:6px 12px}
+/* earth */
+.earth{display:grid;grid-template-columns:340px 1fr;gap:72px;align-items:center;padding-block:40px 110px}
+.earth.wtime{grid-template-columns:1fr 340px;padding-block:0 110px}
+/* calm */
+.calm{padding-block:110px;border-top:1px solid var(--line)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:56px}
+.three figure{margin:0}
+.three figcaption{margin-top:22px}
+.three h3{font-size:24px;margin-bottom:6px}
+.three p{margin:0;color:#333;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center;margin-top:110px}
+.two .row{display:grid;grid-template-columns:220px 1fr;gap:32px;align-items:center}
+/* check */
+.check{padding-block:110px;border-top:1px solid var(--line)}
+.form{display:flex;gap:12px;align-items:center;margin-top:36px;flex-wrap:wrap}
+.inp{flex:1 1 220px;border:1.5px solid var(--ink);border-radius:99px;padding:15px 22px;background:var(--white);display:flex;justify-content:space-between;font-size:17px}
+.inp i{font-style:normal;font-size:12px;letter-spacing:.2em;color:var(--mute);align-self:center}
+.result{display:grid;grid-template-columns:1.2fr .8fr;gap:0;margin-top:24px;background:var(--white);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.result .l{padding:30px 34px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0;padding-block:18px;border-block:1px solid var(--line)}
+.facts b{display:block;font-weight:300;font-size:28px;line-height:1.1}
+.line{display:flex;gap:14px;align-items:flex-start;font-size:19px}
+.line svg{flex:none;width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.5;margin-top:2px}
+.result .r{background:var(--paper);border-left:1px solid var(--line);padding:30px 34px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+/* prices */
+.prices{padding-block:110px;border-top:1px solid var(--line)}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.plan{background:var(--white);border:1px solid var(--line);border-radius:24px;padding:28px 28px 26px}
+.plan.main{border:1.5px solid var(--ink)}
+.plan .p{font-size:40px;font-weight:300;margin:10px 0 4px}
+.plan small{color:var(--mute);font-size:14px}
+.free{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;font-size:17px}
+.free ul{margin:10px 0 0;padding:0;list-style:none}
+.free li{padding:8px 0;border-top:1px solid var(--line)}
+.fine{font-size:13.5px;color:var(--mute);margin-top:26px;max-width:50em}
+/* end */
+.end{text-align:center;padding-block:120px 90px;border-top:1px solid var(--line)}
+.end h2{font-size:clamp(44px,6vw,80px);margin-bottom:30px}
+.end .row{display:flex;justify-content:center;gap:34px;align-items:center;flex-wrap:wrap}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-block:28px 44px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+footer nav{display:flex;gap:22px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:600px){.hs .row>span,.hs2>span[aria-hidden]{display:none}.hs .ac{flex-basis:100%}.hs2 .pill,.hs .pill{width:100%;justify-content:center}}
+@media (max-width:980px){
+  .top nav{display:none}
+  .hero,.wx-grid,.earth,.two,.two .row,.result,.free{grid-template-columns:1fr}
+  .duo{height:520px}.duo .phone{width:230px}
+  .wx-grid .phone{width:100%;max-width:280px;margin:0 auto;order:-1}
+  .qr{display:none}
+  .three,.plans{grid-template-columns:1fr}
+  .result .r{border-left:0;border-top:1px solid var(--line)}
+  .earth.wtime{grid-template-columns:1fr}.earth.wtime .phone{order:2}
+  .earth .phone,.two .phone{width:100%;max-width:280px}
+}
+</style>
 </head>
 <body>
-<header class="top wrap"><a class="brand" href="/ru/"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="3.4"/><g transform="translate(32 32) rotate(45) scale(1) translate(-15 -13.2)"><path d="M15 3c1.3 0 1.7 2.3 1.7 4.8V11l8.3 4.2v2.1l-8.3-2.4v4.8l2.5 1.9v1.8L15 22.5l-4.2.9v-1.8l2.5-1.9v-4.8L5 17.3v-2.1L13.3 11V7.8C13.3 5.3 13.7 3 15 3z" fill="currentColor"/></g></svg><span>LULL</span></a>
-  <nav class="lang" aria-label="Language"><a href="/" hreflang="en" lang="en">EN</a><a href="/ru/" hreflang="ru" lang="ru" aria-current="true">RU</a></nav></header>
-<main>
-  <section class="hero wrap"><div><h1>Летайте спокойно.</h1><p class="lead">Lull Flight — спутник для тех, кому неуютно в самолёте. Приложение объясняет каждый звук и каждый этап полёта, помогает дышать ровно, когда самолёт попадает в турбулентность, и остаётся рядом до посадки.</p>
-    <div class="cta"><a class="pill" href="https://apps.apple.com/app/lull-flight-calm-on-board/id6835087575" target="_blank" rel="noopener"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="3.4"/><g transform="translate(32 32) rotate(45) scale(1) translate(-15 -13.2)"><path d="M15 3c1.3 0 1.7 2.3 1.7 4.8V11l8.3 4.2v2.1l-8.3-2.4v4.8l2.5 1.9v1.8L15 22.5l-4.2.9v-1.8l2.5-1.9v-4.8L5 17.3v-2.1L13.3 11V7.8C13.3 5.3 13.7 3 15 3z" fill="currentColor"/></g></svg>Скачать в App Store</a><span class="small">Бесплатно · для iPhone</span></div></div>
-    <div class="phone"><img src="/img/ru-5.jpg" width="600" height="1300" alt="Экран Lull Flight: Летайте спокойно."></div></section>
-  <div class="facts wrap"><span>Работает в авиарежиме</span><span>Без регистрации</span><span>Без рекламы</span><span>Русский · English</span></div>
+<header class="w top">
+  <a class="brand" href="/ru/"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="3.4"/><g transform="translate(32 32) rotate(45) translate(-15 -13.2)"><path d="M15 3c1.3 0 1.7 2.3 1.7 4.8V11l8.3 4.2v2.1l-8.3-2.4v4.8l2.5 1.9v1.8L15 22.5l-4.2.9v-1.8l2.5-1.9v-4.8L5 17.3v-2.1L13.3 11V7.8C13.3 5.3 13.7 3 15 3z" fill="currentColor"/></g></svg>LULL</a>
+  <nav><a href="#wx">Погода в пути</a><a href="#calm">Когда трясёт</a><a href="#top-search">Проверьте свой рейс</a><a href="#prices">Цены</a><a href="/" hreflang="en">EN</a></nav>
+  <a class="pill dark" href="https://apps.apple.com/app/id6835087575">Скачать</a>
+</header>
 
-  <section class="feat wrap"><div><p class="k">Когда трясёт</p><h2>Спокойствие в одно касание.</h2><p>Кнопка «Турбулентность» всегда на одном месте. Внутри:</p><ul><li>Почему трясёт — пять карточек</li><li>Факты о полётах</li><li>Измеритель тряски — 10 секунд (Plus)</li><li>Советы на случай тряски</li></ul><span class="free">Бесплатно, кроме измерителя</span></div>
-    <div class="phone"><img src="/img/ru-2.jpg" width="600" height="1300" loading="lazy" alt="Экран Lull Flight: Спокойствие в одно касание."></div></section>
-  <section class="feat wrap"><div><p class="k">Ваш полёт по шагам</p><h2>Каждый звук — с объяснением.</h2><p>Взлёт, крейсерский полёт и посадка в коротких карточках с картинками и десять звуков полёта в том порядке, в каком вы их услышите. Ничто не застанет врасплох.</p></div>
-    <div class="phone"><img src="/img/ru-4.jpg" width="600" height="1300" loading="lazy" alt="Экран Lull Flight: Каждый звук — с объяснением."></div></section>
-  <section class="feat wrap"><div><p class="k">Дыхание</p><h2>Дышите вместе с Lull.</h2><p>Вдох — пока глобус растёт, выдох — пока он уменьшается. Не только когда трясёт: в любой момент задержите палец на глобусе — и подышим вместе.</p></div>
-    <div class="phone"><img src="/img/ru-3.jpg" width="600" height="1300" loading="lazy" alt="Экран Lull Flight: Дышите вместе с Lull."></div></section>
-  <section class="feat wrap"><div><p class="k">Отдых в полёте</p><h2>Засните со звуками из Lull Flight.</h2><p>Гул салона, дождь, волны, лес или костёр. Наденьте наушники и заблокируйте экран: звук продолжит играть, а таймер выключит его, когда нужно.</p></div>
-    <div class="phone"><img src="/img/ru-7.jpg" width="600" height="1300" loading="lazy" alt="Экран Lull Flight: Засните со звуками из Lull Flight."></div></section>
-  <section class="feat wrap"><div><p class="k">Перед вылетом</p><h2>Погода в пути.</h2><p>Официальные предупреждения о турбулентности и грозах на вашем маршруте прямо сейчас, от метеоцентра NOAA.</p></div>
-    <div class="phone"><img src="/img/ru-6.jpg" width="600" height="1300" loading="lazy" alt="Экран Lull Flight: Погода в пути."></div></section>
-  <section class="feat wrap"><div><p class="k">Спокойное отвлечение</p><h2>Попробуйте успокаивающую игру.</h2><p>Неспешный полёт по вашему маршруту и квиз на глобусе. За 100 очков — медаль «Спокойный пилот».</p></div>
-    <div class="phone"><img src="/img/ru-8.jpg" width="600" height="1300" loading="lazy" alt="Экран Lull Flight: Попробуйте успокаивающую игру."></div></section>
-  <section class="plus wrap"><h2>Lull Plus</h2><p>Всё, что нужно при турбулентности, бесплатно. Lull Plus добавляет больше для всего путешествия.</p>
-    <div class="tiers">
-      <div class="tier"><h3>Бесплатно</h3><p class="price">$0</p><ul><li>Помощь при турбулентности: дыхание, почему трясёт, факты, советы</li><li>Объяснение каждого этапа и звука полёта</li><li>Гул салона для сна, таймер на 30 минут</li><li>Три квиза и один полёт в игре в день</li><li>Медали городов</li></ul></div>
-      <div class="tier p"><h3>Lull Plus</h3><p class="price">$14.99 <small>в год, 7 дней бесплатно</small><br><small>или $1.99 в месяц</small></p><ul><li>Погода на маршруте — ещё до вылета</li><li>Звуки для спокойного сна в салоне самолёта</li><li>Квиз на глобусе сколько захотите</li><li>Симулятор вашего полёта без ограничений</li><li>Измеритель тряски за 10 секунд</li></ul></div>
-    </div><p class="note">Цены в долларах США; App Store покажет цену для вашей страны. Подписка продлевается автоматически, если не отменить её хотя бы за 24 часа до конца периода. Отменить можно в любой момент: Настройки › Apple Account › Подписки.</p></section>
+<main>
+<section class="hero2" id="top-search">
+  <div class="w" style="text-align:center">
+    <span class="cap">Ваш спутник в самолёте</span>
+    <h1>Летайте спокойно.</h1>
+    <p class="lead" style="margin:0 auto">Lull Flight объясняет каждый звук и этап полёта, помогает дышать ровно, когда трясёт, и заранее показывает погоду на вашем маршруте.</p>
+    <form class="hs2" id="cf"  autocomplete="off">
+      <span class="cap q">Куда летите?</span>
+      <div class="ac"><input class="inp apin" id="cf-a" placeholder="Откуда" aria-label="Откуда"></div>
+      <span aria-hidden="true">→</span>
+      <div class="ac"><input class="inp apin" id="cf-b" placeholder="Куда" aria-label="Куда"></div>
+      <input class="inp dpin" id="cf-d" type="date" aria-label="Дата вылета">
+      <button class="pill dark" type="submit" id="cf-go">Найти рейс</button>
+    </form>
+    <div id="ts" style="display:none"></div>
+    <div class="hres" id="cres" hidden><div class="result">
+    <div class="l"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3 style="font-size:28px" id="cr-t">Лондон → Нью-Йорк</h3><span class="cap" id="cr-d"></span></div>
+      <div class="facts"><div><span class="cap">В воздухе</span><b id="cr-min">—</b></div><div><span class="cap">Расстояние</span><b id="cr-km">—</b></div><div><span class="cap">Высота</span><b>≈ 11 км</b></div></div>
+      <div id="cr-fl" aria-live="polite"><p class="muted">Нажмите «Найти рейс» — покажем рейсы на этот день.</p></div></div>
+    <div class="r"><p style="margin:0;font-size:19px" id="cr-r">Погода в пути — тряска, облака, ветер и солнце — в Lull. Первая проверка бесплатно.</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">Взять этот рейс в Lull</a><div class="qr"><img src="/assets/qr.svg" alt="QR-код"><span>Или наведите камеру iPhone</span></div></div>
+  </div></div>
+    <p class="cap" style="margin-top:18px">Бесплатно · iPhone · без регистрации · <a href="https://apps.apple.com/app/id6835087575" style="border-bottom:1px solid">App Store</a></p>
+  </div>
+  <div class="trio" aria-hidden="true">
+    <div class="phone"><img src="/assets/app/turb.jpg" alt=""></div>
+    <div class="phone mid"><video src="/assets/app/wind.mp4" poster="/assets/app/wind_poster.jpg" muted loop playsinline autoplay></video></div>
+    <div class="phone"><img src="/assets/app/time.jpg" alt=""></div>
+  </div>
+</section>
+
+<section class="w wx" id="wx">
+  <span class="cap">Погода в пути · Lull Plus</span>
+  <h2>Всё про ваш рейс — заранее<br>и спокойными словами.</h2>
+  <p class="lead" style="margin-top:18px">Тряска, облака, ветер и солнце на вашем маршруте — понятными словами и с подписью источника.</p>
+  <div class="wx-grid">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" aria-selected="false" data-i="0"><h3>Тряска</h3><p>Профиль полёта и участки, где может потрясти: официальные предупреждения, сообщения пилотов и расчёт по модели ECMWF.</p></button>
+      <button class="tab" role="tab" aria-selected="false" data-i="1"><h3>Облака</h3><p>Что будет за окном на взлёте, в середине пути и на посадке — облака по высотам, как в разрезе.</p></button>
+      <button class="tab" role="tab" aria-selected="true" data-i="2"><h3>Ветер</h3><p>Встречный или попутный на высоте самолёта. И где проходит струйное течение.</p></button>
+      <button class="tab" role="tab" aria-selected="false" data-i="3"><h3>Солнце</h3><p>С какой стороны сесть, когда рассвет и закат.</p></button>
+    </div>
+    <div class="phone" id="wxp">
+      <img src="/assets/app/w_bump.jpg" alt="Погода в пути: тряска"><img src="/assets/app/w_clouds.jpg" alt="Погода в пути: облака"><video class="on" src="/assets/app/wind.mp4" poster="/assets/app/wind_poster.jpg" muted loop playsinline autoplay aria-label="Погода в пути: ветер"></video><video src="/assets/app/sun.mp4" poster="/assets/app/sun.jpg" muted loop playsinline aria-label="Погода в пути: солнце, метку тянут от взлёта к посадке"></video>
+    </div>
+    <div class="says" aria-live="polite"><span id="say">«Встречный ветер на высоте полёта, ≈ 130 км/ч: полёт примерно на 1 ч 05 мин дольше, чем в штиль. Маршрут пересекает струйное течение — быстрый поток воздуха на высоте».</span>
+      <small>Так Lull говорит о рейсе Лондон → Нью-Йорк. Прогноз, а не обещание: данные ECMWF, NOAA и спутников NASA, с подписью источника.</small>
+      <span class="plus">Lull Plus · первая проверка бесплатно</span></div>
+  </div>
+</section>
+
+<section class="w earth">
+  <div class="phone"><img src="/assets/app/w_earthwind.jpg" alt="Вся Земля: ветер на высоте полёта"></div>
+  <div><span class="cap">Вся Земля</span><h2 style="margin-top:14px">Как движется воздух — на всей планете.</h2>
+    <p class="lead" style="margin-top:18px">Одно касание — и вы видите весь глобус: ветер на высоте полёта, струйные течения и ваш маршрут среди них.</p></div>
+</section>
+
+<section class="w earth wtime" id="time">
+  <div><span class="cap">Мировое время</span><h2 style="margin-top:14px">Который час дома —<br>и там, куда летите.</h2>
+    <p class="lead" style="margin-top:18px">Ваш город и города полёта на одном экране: время, день и ночь цветом, длина светового дня. Работает без интернета. Бесплатно.</p></div>
+  <div class="phone"><img src="/assets/app/time_eve.jpg" alt="Мировое время: города, день и ночь по часам"></div>
+</section>
+
+<section class="w earth" id="gps">
+  <div class="phone"><img src="/assets/app/gps.jpg" alt="Где мы: карта, скорость и высота по GPS"></div>
+  <div><span class="cap">Где мы</span><h2 style="margin-top:14px">Где вы сейчас —<br>даже в авиарежиме.</h2>
+    <p class="lead" style="margin-top:18px">GPS телефона показывает, над чем летит самолёт, скорость и высоту. Интернет не нужен. В Lull Plus.</p></div>
+</section>
+
+<section class="w calm" id="calm">
+  <span class="cap">Когда трясёт</span>
+  <h2>Тряска — это нормально.<br>Вы в надёжных руках.</h2>
+  <div class="three">
+    <figure><div class="phone"><img src="/assets/app/turb.jpg" alt="Меню «Трясёт?»"></div><figcaption><h3>Помощь, когда волнуетесь</h3><p>Lull объяснит, почему трясёт, поможет измерить тряску и давление в салоне и расскажет, над чем вы летите.</p></figcaption></figure>
+    <figure><div class="phone"><img src="/assets/app/why.jpg" alt="Карточка «Почему трясёт»"></div><figcaption><h3>Почему трясёт</h3><p>10 коротких карточек с картинками: что на самом деле происходит с самолётом.</p></figcaption></figure>
+    <figure><div class="phone"><img src="/assets/app/breath.jpg" alt="Дыхание с глобусом"></div><figcaption><h3>Дыхание</h3><p>Три вида дыхания и возможность подышать с закрытыми глазами. Всегда бесплатно.</p></figcaption></figure>
+  </div>
+  <div class="two">
+    <div class="row"><div class="phone"><img src="/assets/app/sleep.jpg" alt="Звуки для сна"></div><div><h3 style="font-size:26px">Сон</h3><p class="lead" style="font-size:17px;margin-top:8px">Гул салона, дождь, волны, лес, костёр. Наденьте наушники и заблокируйте экран — таймер выключит сам.</p></div></div>
+    <div class="row"><div class="phone"><img src="/assets/app/flights.jpg" alt="Мои полёты: глобус со светящимися городами"></div><div><h3 style="font-size:26px">Мои полёты</h3><p class="lead" style="font-size:17px;margin-top:8px">Все ваши перелёты — на глобусе. После каждого полёта Lull выдаёт вам посадочный талон.</p></div></div>
+  </div>
+</section>
+
+
+
+<section class="w prices" id="prices">
+  <span class="cap">Цены</span>
+  <h2>Lull Plus</h2>
+  <div class="plans">
+    <div class="plan main"><span class="cap">Год</span><div class="p">$19.99</div><small>7 дней бесплатно</small></div>
+    <div class="plan"><span class="cap">Поездка</span><div class="p">$4.99</div><small>30 дней · без продления</small></div>
+    <div class="plan"><span class="cap">Навсегда</span><div class="p">$39.99</div><small>Один раз</small></div>
+  </div>
+  <div class="free">
+    <div><b style="font-weight:500">Бесплатно</b><ul><li>Дыхательные упражнения</li><li>Все объяснения о полёте</li><li>Почему трясёт и советы</li><li>Первая проверка погоды в пути</li><li>Мировое время</li><li>Мои полёты и талоны</li></ul></div>
+    <div><b style="font-weight:500">Lull Plus</b><ul><li>Погода на вашем маршруте до вылета</li><li>Все звуки для сна и таймеры</li><li>«Насколько трясёт?» — измеритель тряски</li><li>«Воздух в салоне» — давление по барометру телефона</li><li>«Где мы» — GPS без интернета</li></ul></div>
+  </div>
+  <p class="fine">Цены в долларах США; App Store покажет цену для вашей страны.</p>
+</section>
+
+<section class="w end">
+  <h2>Следующий рейс —<br>вместе.</h2>
+  <div class="row"><a class="pill dark" href="https://apps.apple.com/app/id6835087575">Скачать в App Store</a><div class="qr"><img src="/assets/qr.svg" alt="QR-код"><span>Наведите камеру<br>iPhone</span></div></div>
+</section>
 </main>
-<footer class="wrap"><nav><a href="/ru/">Главная</a><a href="/ru/support/">Поддержка</a><a href="/privacy/">Конфиденциальность</a><a href="/terms/">Условия</a><a href="/ru/credits/">Благодарности</a></nav><span>© 2026 Artur Bergart · <a href="mailto:hello@lullflight.app">hello@lullflight.app</a> · Видео из окна — Соня Озерова.</span></footer>
+<footer class="w"><nav><a href="/ru/support/">Поддержка</a><a href="/ru/privacy/">Конфиденциальность</a><a href="/terms/">Условия</a><a href="/ru/credits/">Благодарности</a></nav><span>© 2026 Lull Flight · hello@lullflight.app</span></footer>
+
+<script>
+{
+  const SAY = ['«Спокойно бóльшую часть пути. Неровный воздух — на двух участках».',
+    '«Взлёт сквозь облака, дальше почти весь путь над облаками, на высоте местами дымка высоких облаков».',
+    '«Встречный ветер на высоте полёта, ≈ 130 км/ч: полёт примерно на 1 ч 05 мин дольше, чем в штиль. Маршрут пересекает струйное течение — быстрый поток воздуха на высоте».',
+    '«10 мин после вылета · светло за бортом».'];
+  const tabs = [...document.querySelectorAll('.tab')], imgs = [...document.querySelectorAll('#wxp > *')], say = document.getElementById('say');
+  const DUR = [5000, 6000, 10000, 11000];
+  let cur = 2, timer;
+  function show(i){ cur = i; tabs.forEach((t,k)=>t.setAttribute('aria-selected', k===i)); imgs.forEach((im,k)=>{ im.classList.toggle('on', k===i); if (im.tagName==='VIDEO') { if (k===i) { im.currentTime = 0; im.play().catch(()=>{}); } else im.pause(); } }); say.textContent = SAY[i]; }
+  const next = () => { timer = setTimeout(() => { show((cur+1)%4); next(); }, DUR[cur]); };
+  tabs.forEach(t => t.addEventListener('click', () => { clearTimeout(timer); show(+t.dataset.i); }));
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) next();
+}
+</script>
+<script src="/assets/check.js"></script>
 </body>
 </html>
