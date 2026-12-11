@@ -8,24 +8,27 @@
   const EN = document.documentElement.lang === 'en', L = (ru, en) => EN ? en : ru; // one script for both pages
   const CI = EN ? 2 : 1, CO = EN ? 4 : 3; // city / country columns in airports.json
   let AP = null, BY = {};
+  // big airports first when several cities start the same way (New York before New Orleans)
+  const POP = Object.fromEntries('LHR CDG JFK DXB IST FRA AMS BCN MAD FCO MUC LGW EWR LAX ORD ATL SFO MIA SIN HND NRT ICN HKG BKK DOH SVO DME LED TLV ATH VIE ZRH CPH OSL ARN HEL DUB LIS PRG WAW BUD BER HAM DUS BRU MXP YYZ YVR SYD MEL DEL BOM PEK PVG GRU EZE MEX CUN JNB CAI'.split(' ').map((c, i) => [c, i]));
   const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   async function load(){ if (AP) return; try { AP = await (await fetch('/assets/airports.json')).json(); AP.forEach(r => BY[r[0]] = r); } catch (e) { AP = []; } }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   // ---------- autocomplete for every airport field (.apin) ----------
   for (const inp of document.querySelectorAll('input.apin')) {
-    const ul = document.createElement('ul'); ul.className = 'sug'; ul.hidden = true; inp.after(ul);
+    const ul = document.createElement('ul'); ul.className = 'sug'; ul.hidden = true; ul.setAttribute('role', 'listbox'); (inp.closest('.slot') || inp.parentNode).appendChild(ul);
     let sel = -1, list = [];
-    const pick = r => { inp.value = `${r[CI]} · ${r[0]}`; inp.dataset.code = r[0]; ul.hidden = true; inp.dispatchEvent(new Event('picked', { bubbles: true })); };
+    const badge = inp.parentNode.querySelector('.code'), show = c => { if (badge) badge.textContent = c || ''; };
+    const pick = r => { inp.value = badge ? r[CI] : `${r[CI]} · ${r[0]}`; inp.dataset.code = r[0]; show(r[0]); ul.hidden = true; inp.dispatchEvent(new Event('picked', { bubbles: true })); };
     inp.addEventListener('focus', () => { load(); inp.select(); });
     inp.addEventListener('input', async () => {
-      await load(); inp.dataset.code = ''; const q = fold(inp.value.trim()); sel = -1;
+      await load(); inp.dataset.code = ''; show(''); const q = fold(inp.value.trim()); sel = -1;
       if (!q) { ul.hidden = true; return; }
       const code = q.length === 3 ? BY[q.toUpperCase()] : null;
       list = AP.filter(r => r !== code && (fold(r[1]).startsWith(q) || fold(r[2]).startsWith(q) || r[0].toLowerCase() === q || fold(r[3]).startsWith(q) || fold(r[8]).startsWith(q)))
-        .sort((x, y) => x[7] - y[7]).slice(0, code ? 5 : 6);
+        .sort((x, y) => (fold(y[CI]).startsWith(q) - fold(x[CI]).startsWith(q)) || (POP[x[0]] ?? 99) - (POP[y[0]] ?? 99) || x[7] - y[7]).slice(0, code ? 5 : 6);
       if (code) list.unshift(code);
-      ul.innerHTML = list.map((r, i) => `<li role="option" data-i="${i}"><span>${esc(r[CI])} <span class="muted">· ${esc(r[CO])}</span></span><small>${r[0]}</small></li>`).join('');
+      ul.innerHTML = list.map((r, i) => `<li role="option" data-i="${i}"><div><b>${esc(r[CI])}</b><small>${esc(r[CO])}${EN && r[8] ? ' · ' + esc(r[8]) : ''}</small></div><span class="c">${r[0]}</span></li>`).join('');
       ul.hidden = !list.length;
     });
     inp.addEventListener('keydown', e => {
@@ -39,6 +42,38 @@
   }
   const today = new Date(), iso = x => new Date(x.getTime() - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   for (const d of document.querySelectorAll('input.dpin')) { d.value = iso(today); d.min = iso(today); d.max = iso(new Date(today.getTime() + 300 * 864e5)); }
+  // ---------- date: a calendar in the app's style instead of the browser's date field ----------
+  {
+    const btn = $('cf-dbtn'), slot = $('cf-ds'), inp = $('cf-d');
+    if (btn && slot && inp) {
+      const loc = L('ru-RU', 'en-GB'), d0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()), dMax = new Date(d0.getTime() + 300 * 864e5);
+      const fmt = v => { const x = new Date(v + 'T00:00'), dd = Math.round((x - d0) / 864e5);
+        const w = dd === 0 ? L('Сегодня', 'Today') : dd === 1 ? L('Завтра', 'Tomorrow') : x.toLocaleDateString(loc, { weekday: 'short' });
+        return `${w}, ${x.toLocaleDateString(loc, { day: 'numeric', month: 'long' })}`; };
+      const show = () => { btn.textContent = fmt(inp.value); }; show();
+      const cal = document.createElement('div'); cal.className = 'cal'; cal.hidden = true; cal.setAttribute('role', 'dialog'); cal.setAttribute('aria-label', L('Дата вылета', 'Departure date')); slot.appendChild(cal);
+      let ym = null;
+      const WD = L(['Пн','Вт','Ср','Чт','Пт','Сб','Вс'], ['Mo','Tu','We','Th','Fr','Sa','Su']);
+      const draw = () => {
+        const [y, m] = ym, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+        const title = first.toLocaleDateString(loc, { month: 'long', year: 'numeric' }).replace(/ г\.?$/, '');
+        let h = `<div class="hd"><button type="button" class="nav" data-n="-1" aria-label="${L('Раньше', 'Previous month')}" ${y === d0.getFullYear() && m === d0.getMonth() ? 'disabled' : ''}>‹</button><b>${title[0].toUpperCase() + title.slice(1)}</b><button type="button" class="nav" data-n="1" aria-label="${L('Позже', 'Next month')}" ${new Date(y, m + 1, 1) > dMax ? 'disabled' : ''}>›</button></div><div class="gr">`;
+        h += WD.map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(lead);
+        for (let i = 1; i <= days; i++) { const x = new Date(y, m, i), v = iso(x);
+          h += `<button type="button" class="d${v === iso(d0) ? ' t' : ''}${v === inp.value ? ' on' : ''}" data-v="${v}" ${x < d0 || x > dMax ? 'disabled' : ''}>${i}</button>`; }
+        cal.innerHTML = h + '</div>';
+      };
+      const open = on => { cal.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { const x = new Date(inp.value + 'T12:00'); ym = [x.getFullYear(), x.getMonth()]; draw(); (cal.querySelector('.d.on') || cal.querySelector('.d:not(:disabled)')).focus(); } };
+      slot.addEventListener('click', e => { if (e.target.closest('.cal')) return; open(cal.hidden); });
+      cal.addEventListener('click', e => { const n = e.target.closest('.nav'), d = e.target.closest('.d');
+        if (n) { const x = new Date(ym[0], ym[1] + +n.dataset.n, 1); ym = [x.getFullYear(), x.getMonth()]; draw(); }
+        if (d) { inp.value = d.dataset.v; show(); open(false); btn.focus(); } });
+      document.addEventListener('mousedown', e => { if (!cal.hidden && !slot.contains(e.target)) open(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !cal.hidden) { open(false); btn.focus(); } });
+      new MutationObserver(show).observe(inp, { attributes: true, attributeFilter: ['value'] });
+      inp.addEventListener('change', show);
+    }
+  }
 
   // ---------- route: distance and ≈ time, the same estimate as the app (800 km/h + 30 min) ----------
   function route(){
