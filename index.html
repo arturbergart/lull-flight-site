@@ -374,6 +374,6 @@ video::-webkit-media-controls{display:none!important}
   const go = () => { const p = vids().filter(v => v.paused).map(v => v.play()); Promise.all(p).then(() => ev.forEach(e => document.removeEventListener(e, go)), () => {}); };
   ev.forEach(e => document.addEventListener(e, go, { passive: true })); }
 </script>
-<script src="/assets/check.js?v=075abd68"></script>
+<script src="/assets/check.js?v=3d2f90dc"></script>
 </body>
 </html>

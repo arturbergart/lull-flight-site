@@ -327,18 +327,14 @@
     frame();
     return { zoom, zoomable: zmax > base * 1.15, canZoom: () => [P.scale() / dpr > zmin + .5, P.scale() / dpr < zmax - .5], level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
   }
-  // the flight card above the globe: the plane, departure and arrival in local time, and the arrival on the visitor's own clock
-  const offMin = s => { const m = /([+-])(\d\d):?(\d\d)$/.exec(s || ''); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : null; };
+  // the flight card above the globe: the plane, departure and arrival in local time
   function flightCard(f, r){
     const d = f.departure || {}, a = f.arrival || {}, ds = d.scheduledTime || {}, as = a.scheduledTime || {}, ter = t => t ? L(`, терминал ${esc(t)}`, `, terminal ${esc(t)}`) : '';
     const it = [];
     if (f.aircraft && f.aircraft.model) it.push(`<div><span class="cap">${L('Самолёт', 'Aircraft')}</span><b>${esc(f.aircraft.model)}</b>${f.airline ? `<small>${esc(f.airline)}</small>` : ''}</div>`);
     if (ds.local) it.push(`<div><span class="cap">${L('Вылет', 'Departs')}</span><b>${tm(ds)}${L(' местное', ' local')}</b><small>${esc(r.a[CI])}${ter(d.terminal)}</small></div>`);
-    if (as.local) { const t1 = Date.parse((as.utc || '').replace(' ', 'T')), ao = offMin(as.local), me = -new Date(t1).getTimezoneOffset();
-      let you = '';
-      if (isFinite(t1) && ao != null) { const df = ao - me, h = Math.abs(df) / 60, hs = Number.isInteger(h) ? String(h) : nf(Math.round(h * 10) / 10), my = new Date(t1).toLocaleTimeString(L('ru-RU', 'en-GB'), { hour: '2-digit', minute: '2-digit' });
-        you = df === 0 ? L('то же время, что у вас', 'same time as yours') : L(`у вас будет ${my} · разница ${df > 0 ? '+' : '−'}${hs} ч`, `${my} your time · ${df > 0 ? '+' : '−'}${hs} h`); }
-      it.push(`<div><span class="cap">${L('Прилёт', 'Arrives')}</span><b>${tm(as)}${L(' местное', ' local')}</b><small>${esc(r.b[CI])}${ter(a.terminal)}</small>${you ? `<small>${you}</small>` : ''}</div>`); }
+    if (as.local) {
+      it.push(`<div><span class="cap">${L('Прилёт', 'Arrives')}</span><b>${tm(as)}${L(' местное', ' local')}</b><small>${esc(r.b[CI])}${ter(a.terminal)}</small></div>`); }
     return it.length ? `<div class="wfl">${it.join('')}</div>` : '';
   }
   const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
