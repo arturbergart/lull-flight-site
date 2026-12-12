@@ -331,10 +331,12 @@
   function flightCard(f, r){
     const d = f.departure || {}, a = f.arrival || {}, ds = d.scheduledTime || {}, as = a.scheduledTime || {}, ter = t => t ? L(`, терминал ${esc(t)}`, `, terminal ${esc(t)}`) : '';
     const it = [];
-    if (f.aircraft && f.aircraft.model) it.push(`<div><span class="cap">${L('Самолёт', 'Aircraft')}</span><b>${esc(f.aircraft.model)}</b>${f.airline ? `<small>${esc(f.airline)}</small>` : ''}</div>`);
+    if (f.aircraft && f.aircraft.model) it.push(`<div><span class="cap">${L('Самолёт', 'Aircraft')}</span><b>${esc(f.aircraft.model)}</b><small>${esc([f.airline, f.number].filter(Boolean).join(' · '))}</small></div>`);
     if (ds.local) it.push(`<div><span class="cap">${L('Вылет', 'Departs')}</span><b>${tm(ds)}${L(' местное', ' local')}</b><small>${esc(r.a[CI])}${ter(d.terminal)}</small></div>`);
     if (as.local) {
       it.push(`<div><span class="cap">${L('Прилёт', 'Arrives')}</span><b>${tm(as)}${L(' местное', ' local')}</b><small>${esc(r.b[CI])}${ter(a.terminal)}</small></div>`); }
+    const fact = (k, id) => { const v = $(id) && $(id).textContent; if (v && v !== '—') it.push(`<div><span class="cap">${k}</span><b>${esc(v)}</b></div>`); };
+    fact(L('В воздухе', 'In the air'), 'cr-min'); fact(L('Расстояние', 'Distance'), 'cr-km');
     return it.length ? `<div class="wfl">${it.join('')}</div>` : '';
   }
   const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
@@ -345,10 +347,9 @@
     const hours = isFinite(t0) && isFinite(t1) && t1 > t0 ? (t1 - t0) / 36e5 : g.km / 840 + .6;
     const tabs = `<div class="wtabs" role="tablist"><button type="button" class="lk" data-t="b">${L('Тряска', 'Bumps')} ${LOCK}</button><button type="button" class="lk" data-t="c">${L('Облака', 'Clouds')} ${LOCK}</button><button type="button" class="on" aria-selected="true">${L('Ветер', 'Wind')}</button><button type="button" class="lk" data-t="s">${L('Солнце', 'Sun')} ${LOCK}</button></div>`;
     el.hidden = false;
-    el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b>${unitsHtml()}</div>${flightCard(f, r)}
+    el.innerHTML = `${flightCard(f, r)}
       <div class="wbody"><div class="wglobe"><div class="wcv"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><div class="wzm" hidden><button type="button" data-z="1" aria-label="${L('Приблизить', 'Zoom in')}">+</button><button type="button" data-z="-1" aria-label="${L('Отдалить', 'Zoom out')}">−</button></div></div><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
-      <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div>
-      <div class="wcta"><p>${L('Тряска, облака и солнце на этом рейсе — только в приложении Lull.', 'Bumps, clouds and sun on this flight are only in the Lull app.')}</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">${L('Взять этот рейс в Lull', 'Take this flight to Lull')}</a></div></div></div>`;
+      <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div></div></div>`;
     el.querySelector('.wtabs').addEventListener('click', e => { const b = e.target.closest('.lk'); if (!b) return; const n = el.querySelector('.wlock'); n.hidden = false;
       n.textContent = L(`«${b.textContent.trim()}» — только в приложении Lull. На сайте бесплатно показываем ветер.`, `“${b.textContent.trim()}” is only in the Lull app. Here on the website the wind is free.`); });
     let W; try { W = await wxpLoad(); } catch (e) { el.querySelector('.wtxt').innerHTML = `<p class="v">${L('Сейчас проверить не получилось.', 'Couldn’t check right now.')}</p>`; return; }
@@ -365,7 +366,9 @@
     const paint = () => { const t = el.querySelector('.wtxt'); if (!t) return; t.innerHTML = R
       ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте ${alt()}. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at ${alt()}. A forecast, not a promise.`)}</p>${graph()}`
       : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`; };
-    paint(); onUnits.length = Math.min(onUnits.length, 1); onUnits.push(paint);
+    const facts = document.querySelector('#cres .facts'); if (facts) facts.hidden = true;
+    const card = () => { const o = el.querySelector('.wfl'), n = flightCard(f, r); if (o && n) o.outerHTML = n; };
+    paint(); onUnits.length = Math.min(onUnits.length, 1); onUnits.push(paint, card);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let GL = null;
     try { GL = await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; return; }
@@ -400,6 +403,7 @@
     const d = $('cf-d');
     $('cr-d').textContent = new Date(d.value + 'T12:00').toLocaleDateString(L('ru-RU', 'en-GB'), { day: 'numeric', month: 'long' });
     const cres = $('cres'); if (cres && cres.hidden) { cres.hidden = false; }
+    const fx = document.querySelector('#cres .facts'); if (fx) fx.hidden = false; const cw = $('cwind'); if (cw) { cw.hidden = true; cw.innerHTML = ''; }
     say(L('<p class="muted">Ищем рейсы…</p>', '<p class="muted">Looking for flights…</p>')); $('cf-go').disabled = true;
     try {
       const t = await tsToken();

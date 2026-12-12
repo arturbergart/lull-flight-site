@@ -205,6 +205,10 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 .hwind{margin-top:22px;background:var(--white);border:1px solid var(--line);border-radius:28px;overflow:hidden;text-align:left}
 .hwind .whd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding:22px 32px;border-bottom:1px solid var(--line)}
 .hwind .whd b{font-weight:300;font-size:26px}
+.facts[hidden]{display:none}
+.hwind{max-width:1000px;margin-left:auto;margin-right:auto}
+.hwind .wfl{border-top:0}
+@media (max-width:560px){.fl button{grid-template-columns:3.6em 1fr;row-gap:0;padding:10px}.fl em{grid-column:2;font-size:13px}.fl span{font-size:15px}}
 .hwind .wfl{display:flex;flex-wrap:wrap;gap:14px 40px;padding:18px 32px;border-bottom:1px solid var(--line);background:var(--paper)}
 .hwind .wfl>div{min-width:0}.hwind .wfl b{display:block;font-weight:400;font-size:19px;line-height:1.25;margin-top:4px}.hwind .wfl small{display:block;font-size:13px;color:#8a877f;margin-top:2px}
 @media (max-width:820px){.hwind .wfl{padding:16px 18px;gap:12px 28px}.hwind .wfl b{font-size:17px}}
@@ -374,6 +378,6 @@ video::-webkit-media-controls{display:none!important}
   const go = () => { const p = vids().filter(v => v.paused).map(v => v.play()); Promise.all(p).then(() => ev.forEach(e => document.removeEventListener(e, go)), () => {}); };
   ev.forEach(e => document.addEventListener(e, go, { passive: true })); }
 </script>
-<script src="/assets/check.js?v=3d2f90dc"></script>
+<script src="/assets/check.js?v=149e20f1"></script>
 </body>
 </html>
