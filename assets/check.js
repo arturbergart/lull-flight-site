@@ -193,10 +193,11 @@
   const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
   const airWhen = m => { m = Math.max(5, Math.round(m / 5) * 5); return m < 60 ? L(`${m} мин`, `${m} min`) : L(`${Math.floor(m / 60)} ч${m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' мин' : ''}`, `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' min' : ''}`); };
   // along-route wind: samples for the graph and the summary (TAS 880 km/h, cruise = 85 % of the time, as in the app)
-  function windAlong(W, g, t0, hours){
+  function windAlong(W, g, t0, hours, at){
+    at = at || ((ll, t) => [wxpAt(W, 'u250', ll, t), wxpAt(W, 'v250', ll, t)]);
     const A = []; let s = 0, n = 0, mx = 0;
     for (let f = .02; f <= .9801; f += .02) { const a = g.it(f), b = g.it(Math.min(1, f + .005)), c = g.it(Math.max(0, f - .005)), t = t0 + f * hours * 36e5;
-      const u = wxpAt(W, 'u250', a, t), v = wxpAt(W, 'v250', a, t); if (u == null || v == null) continue;
+      const [u, v] = at(a, t); if (u == null || v == null) continue;
       const hd = bearing(c, b) * Math.PI / 180, al = (u * Math.sin(hd) + v * Math.cos(hd)) * 3.6, sp = Math.hypot(u, v) * 3.6;
       A.push({ f, al, sp }); if (f >= .1 && f <= .9) { s += al; n++; mx = Math.max(mx, sp); } }
     if (n < 20) return null;
@@ -341,22 +342,27 @@
     const run = String(new Date(W.m.run).getUTCHours()).padStart(2, '0'), md = W.m.src === 'gfs' ? 'NOAA GFS' : 'ECMWF';
     const now = Date.now(), tW = R ? t0 + hours * 18e5 : Math.max(W.T[0], Math.min(W.T[W.T.length - 1], now));
     const alt = () => MI() ? L('около 34 000 фт', 'about 34,000 ft') : L('около 10 км', 'about 10 km');
+    let gli = null, X = null; // the height the graph shows: null = cruise (the pack's 10.4 km), else a level of the small wind file
+    const hkm = km => MI() ? L(`около ${(Math.round(km * 3.28084) * 1000).toLocaleString('ru-RU')} фт`, `about ${(Math.round(km * 3.28084) * 1000).toLocaleString('en-US')} ft`) : L(`${nf(km)} км`, `${nf(km)} km`);
+    const graph = () => { if (gli == null || !X) return `<p class="gcap">${X ? L(`Ветер по ходу полёта на высоте ${hkm(X.m.km[X.m.levels.indexOf(250)])} — высота полёта`, `Wind along the flight at ${hkm(X.m.km[X.m.levels.indexOf(250)])}, cruise height`) : L('Ветер по ходу полёта на высоте полёта', 'Wind along the flight at cruise height')}</p>${windGraph(R, hours)}`;
+      const RG = windAlong(W, g, t0, hours, (ll, t) => [wxlAt(W, gli, 0, ll, t), wxlAt(W, gli, 1, ll, t)]);
+      return RG ? `<p class="gcap">${L(`Ветер по ходу полёта на высоте ${hkm(X.m.km[gli])}`, `Wind along the flight at ${hkm(X.m.km[gli])}`)}</p>${windGraph(RG, hours)}` : ''; };
     const paint = () => { const t = el.querySelector('.wtxt'); if (!t) return; t.innerHTML = R
-      ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте ${alt()}. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at ${alt()}. A forecast, not a promise.`)}</p>${windGraph(R, hours)}`
+      ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте ${alt()}. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at ${alt()}. A forecast, not a promise.`)}</p>${graph()}`
       : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`; };
     paint(); onUnits.length = Math.min(onUnits.length, 1); onUnits.push(paint);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let GL = null;
     try { GL = await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; return; }
     // heights, as the pill bar on the app's wind screen: the pack's 10.4 km first, the others from the small wind file
-    let X = null; try { X = await wxlLoad(W); } catch (e) {}
+    try { X = await wxlLoad(W); } catch (e) {}
     if (!X) return;
     const bar = document.createElement('div'); bar.className = 'wla'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', L('Высота', 'Height'));
     let cur = X.m.levels.indexOf(250);
     const hl = km => MI() ? `${Math.round(km * 3.28084)}k` : nf(km);
     const draw = () => { bar.innerHTML = `<span class="u">${MI() ? L('фт', 'ft') : L('км', 'km')}</span>` + X.m.km.map((km, i) => `<button type="button" data-li="${i}" aria-pressed="${i === cur}">${hl(km)}</button>`).join(''); };
-    draw(); el.querySelector('.whint').before(bar); onUnits.push(draw);
-    bar.addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b) return; cur = +b.dataset.li; draw(); GL.level(X.m.levels[cur] === 250 ? null : cur); });
+    draw(); paint(); el.querySelector('.whint').before(bar); onUnits.push(draw);
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b) return; cur = +b.dataset.li; draw(); const li = X.m.levels[cur] === 250 ? null : cur; GL.level(li); gli = li; paint(); });
   }
   const box = $('cr-fl'), say = html => box.innerHTML = html;
   const tm = s => (s && s.local ? s.local.slice(11, 16) : '—');
