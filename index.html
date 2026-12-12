@@ -240,6 +240,8 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 .hwind .wla button{all:unset;cursor:pointer;padding:6px 10px;border-radius:99px;font-size:13px;font-variant-numeric:tabular-nums;color:#55534d}
 .hwind .wla button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
 .hwind .wla button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+video::-webkit-media-controls{display:none!important}
 </style>
 </head>
 <body>
@@ -362,6 +364,12 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
   tabs.forEach(t => t.addEventListener('click', () => { clearTimeout(timer); show(+t.dataset.i); }));
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) next();
 }
+</script>
+<script>
+// iPhone in Low Power Mode does not autoplay: no play button, just the still frame, and the videos start at the first touch
+{ const ev = ['touchend','click','keydown'], vids = () => [...document.querySelectorAll('video[autoplay], #wxp video.on')];
+  const go = () => { const p = vids().filter(v => v.paused).map(v => v.play()); Promise.all(p).then(() => ev.forEach(e => document.removeEventListener(e, go)), () => {}); };
+  ev.forEach(e => document.addEventListener(e, go, { passive: true })); }
 </script>
 <script src="/assets/check.js?v=60fac1dd"></script>
 </body>
