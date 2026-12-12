@@ -232,13 +232,32 @@
   }
   // the globe: land, the route, and the wind at cruise height as moving lines (стиль экрана «Ветер» в приложении)
   let LAND50 = null;
+  // wind by height: a second small file (6 levels, 2° grid) named in the pack's meta — как wxlLoad / wxlAt в приложении
+  let WXL = null;
+  async function wxlLoad(W){
+    const w = W.m && W.m.wind; if (!w || w.v !== 1 || !w.text || !Array.isArray(w.levels)) return null;
+    if (WXL && WXL.m.text === w.text) return WXL;
+    const s = atob((await (await fetch(WXB + w.text)).text()).replace(/\s+/g, '')), u = new Int8Array(s.length);
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); u[i] = c > 127 ? c - 256 : c; }
+    if (u.length !== w.nlat * w.nlon * w.levels.length * 2 * W.T.length) return null;
+    return WXL = { m: w, b: u };
+  }
+  function wxlAt(W, li, c, ll, t){
+    const m = WXL.m, b = WXL.b, T = W.T, n = m.nlat * m.nlon, L = m.levels.length, st = m.step || 2;
+    let k = 0; while (k < T.length - 1 && T[k + 1] <= t) k++; const k2 = Math.min(T.length - 1, k + 1), w = k2 === k ? 0 : Math.max(0, Math.min(1, (t - T[k]) / (T[k2] - T[k])));
+    const y = Math.max(0, Math.min(m.nlat - 1.0001, (m.lat0 - ll[1]) / st)), x = ((ll[0] - m.lon0) % 360 + 360) % 360 / st, y0 = Math.floor(y), x0 = Math.floor(x) % m.nlon, x1 = (x0 + 1) % m.nlon, fy = y - y0, fx = x - Math.floor(x);
+    const one = q => { const o = ((q * L + li) * 2 + c) * n, v = (r, cc) => b[o + r * m.nlon + cc]; return (v(y0, x0) * (1 - fx) + v(y0, x1) * fx) * (1 - fy) + (v(y0 + 1, x0) * (1 - fx) + v(y0 + 1, x1) * fx) * fy; };
+    return one(k) * (1 - w) + one(k2) * w;
+  }
   async function windGlobe(cv, W, ap, bp, g, tW, reduce){
     const G = await geoLoad();
     const dpr = Math.min(2, window.devicePixelRatio || 1), S = cv.clientWidth || 440; cv.width = cv.height = Math.round(S * dpr);
     const ctx = cv.getContext('2d'), trail = document.createElement('canvas'); trail.width = trail.height = cv.width; const tc = trail.getContext('2d');
     // the wind field at one moment, 1° grid
     const nl = 181, no = 360, U = new Float32Array(nl * no), V = new Float32Array(nl * no);
-    for (let r = 0; r < nl; r++) for (let c = 0; c < no; c++) { const ll = [c, 90 - r]; U[r * no + c] = wxpAt(W, 'u250', ll, tW) || 0; V[r * no + c] = wxpAt(W, 'v250', ll, tW) || 0; }
+    const fill = li => { for (let r = 0; r < nl; r++) for (let c = 0; c < no; c++) { const ll = [c, 90 - r], i = r * no + c;
+      if (li == null) { U[i] = wxpAt(W, 'u250', ll, tW) || 0; V[i] = wxpAt(W, 'v250', ll, tW) || 0; } else { U[i] = wxlAt(W, li, 0, ll, tW) || 0; V[i] = wxlAt(W, li, 1, ll, tW) || 0; } } };
+    fill(null);
     const uv = (lon, lat) => { const y = Math.max(0, Math.min(nl - 1.001, 90 - lat)), x = ((lon % 360) + 360) % 360, y0 = y | 0, x0 = x | 0, x1 = (x0 + 1) % no, fy = y - y0, fx = x - x0, i = (r, c) => r * no + c;
       const f = A => (A[i(y0, x0)] * (1 - fx) + A[i(y0, x1)] * fx) * (1 - fy) + (A[i(y0 + 1, x0)] * (1 - fx) + A[i(y0 + 1, x1)] * fx) * fy; return [f(U), f(V)]; };
     const A = [ap[6], ap[5]], B = [bp[6], bp[5]], mid = g.it(.5), d = d3.geoDistance(A, B);
@@ -300,6 +319,7 @@
     cv.addEventListener('pointermove', e => { if (!drag) return; const k = 75 / (P.scale() / dpr) ; P.rotate([drag.r[0] + (e.clientX - drag.x) * k, Math.max(-80, Math.min(80, drag.r[1] - (e.clientY - drag.y) * k))]); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); });
     const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     frame();
+    return { level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
   }
   const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   async function showWind(f, r){
@@ -326,7 +346,17 @@
       : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`; };
     paint(); onUnits.length = Math.min(onUnits.length, 1); onUnits.push(paint);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    try { await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; }
+    let GL = null;
+    try { GL = await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; return; }
+    // heights, as the pill bar on the app's wind screen: the pack's 10.4 km first, the others from the small wind file
+    let X = null; try { X = await wxlLoad(W); } catch (e) {}
+    if (!X) return;
+    const bar = document.createElement('div'); bar.className = 'wla'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', L('Высота', 'Height'));
+    let cur = X.m.levels.indexOf(250);
+    const hl = km => MI() ? `${Math.round(km * 3.28084)}k` : nf(km);
+    const draw = () => { bar.innerHTML = `<span class="u">${MI() ? L('фт', 'ft') : L('км', 'km')}</span>` + X.m.km.map((km, i) => `<button type="button" data-li="${i}" aria-pressed="${i === cur}">${hl(km)}</button>`).join(''); };
+    draw(); el.querySelector('.whint').before(bar); onUnits.push(draw);
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-li]'); if (!b) return; cur = +b.dataset.li; draw(); GL.level(X.m.levels[cur] === 250 ? null : cur); });
   }
   const box = $('cr-fl'), say = html => box.innerHTML = html;
   const tm = s => (s && s.local ? s.local.slice(11, 16) : '—');
