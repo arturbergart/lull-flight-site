@@ -319,8 +319,13 @@
     cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, r: P.rotate() }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { if (!drag) return; const k = 75 / (P.scale() / dpr) ; P.rotate([drag.r[0] + (e.clientX - drag.x) * k, Math.max(-80, Math.min(80, drag.r[1] - (e.clientY - drag.y) * k))]); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); });
     const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    // zoom: the + / − buttons (the page keeps the mouse wheel for scrolling)
+    const zmin = base, zmax = base * 8;
+    const zoom = async f => { const n = Math.max(zmin, Math.min(zmax, P.scale() / dpr * f)); if (Math.abs(n - P.scale() / dpr) < .5) return;
+      if (n > base * 1.8 && !LAND50) { try { LAND50 = await (await fetch(ASSET + 'land50.json')).json(); } catch (e) {} }
+      if (n > base * 1.8 && LAND50) LAND = LAND50; P.scale(n * dpr); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); };
     frame();
-    return { level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
+    return { zoom, canZoom: () => [P.scale() / dpr > zmin + .5, P.scale() / dpr < zmax - .5], level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
   }
   const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   async function showWind(f, r){
@@ -331,7 +336,7 @@
     const tabs = `<div class="wtabs" role="tablist"><button type="button" class="lk" data-t="b">${L('Тряска', 'Bumps')} ${LOCK}</button><button type="button" class="lk" data-t="c">${L('Облака', 'Clouds')} ${LOCK}</button><button type="button" class="on" aria-selected="true">${L('Ветер', 'Wind')}</button><button type="button" class="lk" data-t="s">${L('Солнце', 'Sun')} ${LOCK}</button></div>`;
     el.hidden = false;
     el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b>${unitsHtml()}</div>
-      <div class="wbody"><div class="wglobe"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
+      <div class="wbody"><div class="wglobe"><div class="wcv"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><div class="wzm" hidden><button type="button" data-z="1" aria-label="${L('Приблизить', 'Zoom in')}">+</button><button type="button" data-z="-1" aria-label="${L('Отдалить', 'Zoom out')}">−</button></div></div><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
       <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div>
       <div class="wcta"><p>${L('Тряска, облака и солнце на этом рейсе — только в приложении Lull.', 'Bumps, clouds and sun on this flight are only in the Lull app.')}</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">${L('Взять этот рейс в Lull', 'Take this flight to Lull')}</a></div></div></div>`;
     el.querySelector('.wtabs').addEventListener('click', e => { const b = e.target.closest('.lk'); if (!b) return; const n = el.querySelector('.wlock'); n.hidden = false;
@@ -354,6 +359,8 @@
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let GL = null;
     try { GL = await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; return; }
+    const zm = el.querySelector('.wzm'), zs = () => { const [o, i] = GL.canZoom(); zm.children[0].disabled = !i; zm.children[1].disabled = !o; };
+    zm.hidden = false; zs(); zm.addEventListener('click', async e => { const b = e.target.closest('[data-z]'); if (!b || b.disabled) return; await GL.zoom(+b.dataset.z > 0 ? 1.6 : 1 / 1.6); zs(); });
     // heights, as the pill bar on the app's wind screen: the pack's 10.4 km first, the others from the small wind file
     try { X = await wxlLoad(W); } catch (e) {}
     if (!X) return;
