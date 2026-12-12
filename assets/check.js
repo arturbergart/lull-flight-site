@@ -165,22 +165,165 @@
     if (S.length) return { text: L(`Спокойно бо́льшую часть пути. Неровный воздух — на ${NUM[S.length] || S.length + ' участках'}.`, `Calm for most of the way. Uneven air on ${NUME[S.length] || S.length + ' stretches'}.`), src };
     return { text: L('По прогнозу на маршруте спокойно.', 'The forecast looks smooth along your route.'), src };
   }
+
+  // ---------- wind on the route: the one free tab of «Погода в пути» (как wxpWind / wxpWindText и график ветра в приложении) ----------
+  // u250/v250 из того же пакета ECMWF (м/с, ≈ 10,4 км). Глобус: d3-geo (assets/geo.js) и суша Natural Earth 110m (assets/land110.json).
+  const ASSET = new URL('.', (document.currentScript && document.currentScript.src) || location.href).href;
+  let GEO = null;
+  function geoLoad(){
+    if (GEO) return GEO;
+    GEO = (async () => {
+      if (!window.d3 || !d3.geoOrthographic) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = ASSET + 'geo.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const land = await (await fetch(ASSET + 'land110.json')).json(); return { land };
+    })();
+    return GEO;
+  }
+  const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
+  const airWhen = m => { m = Math.max(5, Math.round(m / 5) * 5); return m < 60 ? L(`${m} мин`, `${m} min`) : L(`${Math.floor(m / 60)} ч${m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' мин' : ''}`, `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' min' : ''}`); };
+  // along-route wind: samples for the graph and the summary (TAS 880 km/h, cruise = 85 % of the time, as in the app)
+  function windAlong(W, g, t0, hours){
+    const A = []; let s = 0, n = 0, mx = 0;
+    for (let f = .02; f <= .9801; f += .02) { const a = g.it(f), b = g.it(Math.min(1, f + .005)), c = g.it(Math.max(0, f - .005)), t = t0 + f * hours * 36e5;
+      const u = wxpAt(W, 'u250', a, t), v = wxpAt(W, 'v250', a, t); if (u == null || v == null) continue;
+      const hd = bearing(c, b) * Math.PI / 180, al = (u * Math.sin(hd) + v * Math.cos(hd)) * 3.6, sp = Math.hypot(u, v) * 3.6;
+      A.push({ f, al, sp }); if (f >= .1 && f <= .9) { s += al; n++; mx = Math.max(mx, sp); } }
+    if (n < 20) return null;
+    const w = s / n, min = Math.round(hours * 60 * .85 * (880 / (880 + w) - 1) / 5) * 5;
+    return { A, w: Math.round(w / 10) * 10, min, jet: mx >= 180 };
+  }
+  function windText(R){
+    const j = R.jet ? L(' Маршрут пересекает струйное течение — быстрый поток воздуха на высоте. Это обычное дело: пилоты знают о нём заранее и часто летят в нём, чтобы сэкономить время.', ' Your route crosses the jet stream, a fast river of air up high. That is normal: pilots know about it in advance and often ride it to save time.') : '';
+    if (Math.abs(R.w) < 20 || !R.min) return L('На высоте полёта ветер слабый.', 'Light winds at cruise height.') + j;
+    const sp = `${Math.abs(R.w).toLocaleString(L('ru-RU', 'en-GB'))} ${L('км/ч', 'km/h')}`;
+    return R.w > 0 ? L(`Попутный ветер на высоте полёта, ≈ ${sp}: полёт примерно на ${airWhen(-R.min)} быстрее, чем в штиль.`, `Tailwind at cruise height, ≈ ${sp}: about ${airWhen(-R.min)} quicker than in still air.`) + j
+      : L(`Встречный ветер на высоте полёта, ≈ ${sp}: полёт примерно на ${airWhen(R.min)} дольше, чем в штиль.`, `Headwind at cruise height, ≈ ${sp}: about ${airWhen(R.min)} slower than in still air.`) + j;
+  }
+  // the graph: tailwind up, headwind down, hours along the bottom, the jet stream marked
+  function windGraph(R, hours){
+    const w = 520, h = 210, X = f => 44 + f * (w - 64), mid = 108, K = 200, Y = v => mid - Math.max(-K * 1.15, Math.min(K * 1.15, v)) / K * 72;
+    const sm = R.A.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 2); k <= Math.min(R.A.length - 1, i + 2); k++) { s += R.A[k].al; n++; } return s / n; });
+    let d = `M${X(0)} ${mid}`; R.A.forEach((p, i) => d += `L${X(p.f).toFixed(1)} ${Y(sm[i]).toFixed(1)}`); d += `L${X(1)} ${mid}Z`;
+    let s = `<svg viewBox="0 0 ${w} ${h}" class="wgr" role="img" aria-label="${L('Ветер по ходу полёта', 'Wind along the flight')}">`;
+    [200, 100, -100, -200].forEach(v => s += `<line x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${X(0) - 8}" y="${Y(v) + 4}" text-anchor="end">${Math.abs(v)}</text>`);
+    s += `<line x1="${X(0)}" x2="${X(1)}" y1="${mid}" y2="${mid}" class="z"/><text x="${X(0) - 8}" y="${mid + 4}" text-anchor="end">0</text>`;
+    s += `<text x="${X(0) + 6}" y="${Y(200) - 10}">${L('попутный, км/ч', 'tailwind, km/h')}</text><text x="${X(0) + 6}" y="${Y(-200) + 14}">${L('встречный, км/ч', 'headwind, km/h')}</text>`;
+    s += `<path d="${d}" class="ar"/>`;
+    const j = R.A.reduce((a, b) => b.sp > a.sp ? b : a, R.A[0]);
+    if (j.sp >= 180) { const tx = L(`струйное течение ≈ ${Math.round(j.sp / 10) * 10} км/ч`, `jet stream ≈ ${Math.round(j.sp / 10) * 10} km/h`), jx = X(j.f), wd = tx.length * 6.1 + 18, x0 = jx + 4 + wd <= X(1) ? jx + 4 : Math.max(X(0), jx - 4 - wd);
+      s += `<line x1="${jx}" x2="${jx}" y1="${Y(220)}" y2="${Y(-220)}" class="jl"/><rect x="${x0.toFixed(1)}" y="${Y(200) - 4}" width="${wd.toFixed(1)}" height="20" rx="10" class="jb"/><text x="${(x0 + wd / 2).toFixed(1)}" y="${Y(200) + 10}" text-anchor="middle" class="jt">${tx}</text>`; }
+    const H = Math.max(1, Math.round(hours)), step = H > 10 ? 2 : 1;
+    const ks = []; for (let k = step; k / hours <= 1.001; k += step) ks.push(k);
+    ks.forEach((k, i) => s += `<text x="${X(k / hours).toFixed(1)}" y="${h - 2}" text-anchor="middle">${k}${i === ks.length - 1 ? L(' ч', ' h') : ''}</text>`);
+    return s + '</svg>';
+  }
+  // the globe: land, the route, and the wind at cruise height as moving lines (стиль экрана «Ветер» в приложении)
+  let LAND50 = null;
+  async function windGlobe(cv, W, ap, bp, g, tW, reduce){
+    const G = await geoLoad();
+    const dpr = Math.min(2, window.devicePixelRatio || 1), S = cv.clientWidth || 440; cv.width = cv.height = Math.round(S * dpr);
+    const ctx = cv.getContext('2d'), trail = document.createElement('canvas'); trail.width = trail.height = cv.width; const tc = trail.getContext('2d');
+    // the wind field at one moment, 1° grid
+    const nl = 181, no = 360, U = new Float32Array(nl * no), V = new Float32Array(nl * no);
+    for (let r = 0; r < nl; r++) for (let c = 0; c < no; c++) { const ll = [c, 90 - r]; U[r * no + c] = wxpAt(W, 'u250', ll, tW) || 0; V[r * no + c] = wxpAt(W, 'v250', ll, tW) || 0; }
+    const uv = (lon, lat) => { const y = Math.max(0, Math.min(nl - 1.001, 90 - lat)), x = ((lon % 360) + 360) % 360, y0 = y | 0, x0 = x | 0, x1 = (x0 + 1) % no, fy = y - y0, fx = x - x0, i = (r, c) => r * no + c;
+      const f = A => (A[i(y0, x0)] * (1 - fx) + A[i(y0, x1)] * fx) * (1 - fy) + (A[i(y0 + 1, x0)] * (1 - fx) + A[i(y0 + 1, x1)] * fx) * fy; return [f(U), f(V)]; };
+    const A = [ap[6], ap[5]], B = [bp[6], bp[5]], mid = g.it(.5), d = d3.geoDistance(A, B);
+    const base = S / 2 - 2, zz = S * .22 / Math.max(.02, Math.sin(Math.min(d / 2, 1.2))), scale = zz < base * 1.3 ? base : Math.min(base * 6, zz); // long routes: the whole globe; short ones: closer
+    const P = d3.geoOrthographic().scale(scale * dpr).translate([cv.width / 2, cv.height / 2]).clipAngle(90).precision(.4).rotate([-mid[0], -mid[1] + (d > .4 ? 8 : 0)]);
+    const path = d3.geoPath(P, ctx), grat = d3.geoGraticule10(), sphere = { type: 'Sphere' }, line = { type: 'LineString', coordinates: Array.from({ length: 65 }, (_, i) => g.it(i / 64)) };
+    const vis = ll => d3.geoDistance(ll, [-P.rotate()[0], -P.rotate()[1]]) < Math.PI / 2 - .02;
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#111';
+    function base_(){
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const r = P.scale(), cx = cv.width / 2, cy = cv.height / 2, gr = ctx.createRadialGradient(cx - r * .25, cy - r * .3, r * .1, cx, cy, r);
+      gr.addColorStop(0, '#fbfaf7'); gr.addColorStop(1, '#e4e2dc'); ctx.fillStyle = gr; ctx.beginPath(); path(sphere); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.06)'; ctx.lineWidth = dpr * .6; ctx.beginPath(); path(grat); ctx.stroke();
+      ctx.fillStyle = '#d9d7d1'; ctx.strokeStyle = '#c8c5be'; ctx.lineWidth = dpr * .5; ctx.beginPath(); path(LAND); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = dpr; ctx.beginPath(); path(sphere); ctx.stroke();
+    }
+    function top_(){
+      ctx.save(); ctx.setLineDash([5 * dpr, 5 * dpr]); ctx.strokeStyle = '#333'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); path(line); ctx.stroke(); ctx.restore();
+      [[A, ap[0], 0], [B, bp[0], 1]].forEach(([ll, code, end]) => { if (!vis(ll)) return; const [x, y] = P(ll); ctx.beginPath(); ctx.arc(x, y, 5 * dpr, 0, 7);
+        ctx.fillStyle = end ? ink : '#fff'; ctx.fill(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = ink; ctx.stroke();
+        const o = P(end ? A : B) || [x + 1, y], left = o[0] > x; // the code goes on the side away from the other airport
+        ctx.font = `500 ${12 * dpr}px Jost, sans-serif`; ctx.fillStyle = ink; ctx.letterSpacing = 2 * dpr + 'px'; ctx.textAlign = left ? 'right' : 'left'; ctx.fillText(code, x + (left ? -10 : 10) * dpr, y + (o[1] > y ? -9 : 17) * dpr); ctx.textAlign = 'left'; });
+    }
+    let LAND = G.land; if (scale > base * 1.8) { try { LAND = LAND50 || (LAND50 = await (await fetch(ASSET + 'land50.json')).json()); } catch (e) {} } const parts = []; const NP = reduce ? 0 : Math.round(900 * (S / 440) ** 2);
+    const spawn = p => { for (let k = 0; k < 20; k++) { const x = Math.random() * cv.width, y = Math.random() * cv.height, ll = P.invert([x, y]); if (ll && vis(ll)) { p.ll = ll; p.age = Math.random() * 80 | 0; return; } } p.ll = null; };
+    let raf = 0, dirty = true;
+    function frame(){
+      if (!cv.isConnected) return;
+      if (dirty) { base_(); dirty = false; snap = ctx.getImageData(0, 0, cv.width, cv.height); tc.clearRect(0, 0, trail.width, trail.height); }
+      else ctx.putImageData(snap, 0, 0);
+      if (NP) {
+        tc.globalCompositeOperation = 'destination-in'; tc.fillStyle = 'rgba(0,0,0,.93)'; tc.fillRect(0, 0, trail.width, trail.height); tc.globalCompositeOperation = 'source-over';
+        tc.lineCap = 'round';
+        for (const p of parts) {
+          if (!p.ll || p.age++ > 90) { spawn(p); continue; }
+          const [u, v] = uv(p.ll[0], p.ll[1]), sp = Math.hypot(u, v), k = .003 / Math.max(1, scale / base);
+          const nl2 = [p.ll[0] + u * k / Math.max(.2, Math.cos(p.ll[1] * Math.PI / 180)), p.ll[1] + v * k];
+          if (!vis(nl2)) { p.ll = null; continue; }
+          const a = P(p.ll), b = P(nl2); p.ll = nl2;
+          tc.strokeStyle = `rgba(63,155,132,${Math.min(.9, .25 + sp / 70).toFixed(2)})`; tc.lineWidth = (.6 + Math.min(2, sp / 35)) * dpr;
+          tc.beginPath(); tc.moveTo(a[0], a[1]); tc.lineTo(b[0], b[1]); tc.stroke();
+        }
+        ctx.drawImage(trail, 0, 0);
+      } else if (reduce && !frame.still) { // no motion: short static streaks
+        frame.still = true; ctx.lineCap = 'round';
+        for (let n = 0; n < 1400; n++) { let ll = P.invert([Math.random() * cv.width, Math.random() * cv.height]); if (!ll || !vis(ll)) continue; ctx.beginPath(); let q = P(ll); ctx.moveTo(q[0], q[1]); let sp = 0;
+          for (let k = 0; k < 10; k++) { const [u, v] = uv(ll[0], ll[1]); sp = Math.hypot(u, v); ll = [ll[0] + u * .02 / Math.max(.2, Math.cos(ll[1] * Math.PI / 180)), ll[1] + v * .02]; if (!vis(ll)) break; q = P(ll); ctx.lineTo(q[0], q[1]); }
+          ctx.strokeStyle = `rgba(63,155,132,${Math.min(.9, .25 + sp / 70).toFixed(2)})`; ctx.lineWidth = (.6 + Math.min(2, sp / 35)) * dpr; ctx.stroke(); }
+        snap = ctx.getImageData(0, 0, cv.width, cv.height);
+      }
+      top_();
+      raf = NP ? requestAnimationFrame(frame) : 0;
+    }
+    let snap = null;
+    for (let i = 0; i < NP; i++) parts.push({ ll: null, age: 0 });
+    // drag to turn the globe
+    let drag = null;
+    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, r: P.rotate() }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag) return; const k = 75 / (P.scale() / dpr) ; P.rotate([drag.r[0] + (e.clientX - drag.x) * k, Math.max(-80, Math.min(80, drag.r[1] - (e.clientY - drag.y) * k))]); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); });
+    const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    frame();
+  }
+  const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+  async function showWind(f, r){
+    const el = $('cwind'); if (!el) return;
+    const g = gc(r.a, r.b), t0 = Date.parse(((f.departure && f.departure.scheduledTime && f.departure.scheduledTime.utc) || '').replace(' ', 'T'));
+    const t1 = Date.parse(((f.arrival && f.arrival.scheduledTime && f.arrival.scheduledTime.utc) || '').replace(' ', 'T'));
+    const hours = isFinite(t0) && isFinite(t1) && t1 > t0 ? (t1 - t0) / 36e5 : g.km / 840 + .6;
+    const tabs = `<div class="wtabs" role="tablist"><button type="button" class="lk" data-t="b">${L('Тряска', 'Bumps')} ${LOCK}</button><button type="button" class="lk" data-t="c">${L('Облака', 'Clouds')} ${LOCK}</button><button type="button" class="on" aria-selected="true">${L('Ветер', 'Wind')}</button><button type="button" class="lk" data-t="s">${L('Солнце', 'Sun')} ${LOCK}</button></div>`;
+    el.hidden = false;
+    el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b><span class="cap">${L('Погода в пути', 'Weather on your route')}</span></div>
+      <div class="wbody"><div class="wglobe"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
+      <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div>
+      <div class="wcta"><p>${L('Тряска, облака и солнце на этом рейсе — только в приложении Lull.', 'Bumps, clouds and sun on this flight are only in the Lull app.')}</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">${L('Взять этот рейс в Lull', 'Take this flight to Lull')}</a></div></div></div>`;
+    el.querySelector('.wtabs').addEventListener('click', e => { const b = e.target.closest('.lk'); if (!b) return; const n = el.querySelector('.wlock'); n.hidden = false;
+      n.textContent = L(`«${b.textContent.trim()}» — только в приложении Lull. На сайте бесплатно показываем ветер.`, `“${b.textContent.trim()}” is only in the Lull app. Here on the website the wind is free.`); });
+    let W; try { W = await wxpLoad(); } catch (e) { el.querySelector('.wtxt').innerHTML = `<p class="v">${L('Сейчас проверить не получилось.', 'Couldn’t check right now.')}</p>`; return; }
+    const inPack = isFinite(t0) && t0 <= W.T[W.T.length - 1] + 3 * 36e5 && t0 + hours * 36e5 >= W.T[0] - 3 * 36e5;
+    const R = inPack ? windAlong(W, g, t0, hours) : null;
+    const run = String(new Date(W.m.run).getUTCHours()).padStart(2, '0'), md = W.m.src === 'gfs' ? 'NOAA GFS' : 'ECMWF';
+    const now = Date.now(), tW = R ? t0 + hours * 18e5 : Math.max(W.T[0], Math.min(W.T[W.T.length - 1], now));
+    el.querySelector('.wtxt').innerHTML = R
+      ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте около 10 км. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at about 10 km. A forecast, not a promise.`)}</p>${windGraph(R, hours)}`
+      : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; }
+  }
   const box = $('cr-fl'), say = html => box.innerHTML = html;
   const tm = s => (s && s.local ? s.local.slice(11, 16) : '—');
   let flights = [];
   let lastRoute = null;
-  async function showVerdict(i){
+  // the chosen flight: its weather is the wind block below the card (the bumps phrase is in the app now)
+  function showVerdict(i){
     [...box.querySelectorAll('.fl button')].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-    const out = box.querySelector('.verdict'), f = flights[i], head = `<span class="cap">${L('Погода в пути', 'Weather on your route')} · ${esc(f.number || '')}</span>`;
-    out.hidden = false; out.innerHTML = head + `<p class="muted" style="margin-top:8px">${L('Смотрим прогноз…', 'Checking the forecast…')}</p>`;
-    const rr = $('cr-r'); if (rr) rr.textContent = L('Подробная погода в пути и помощь в полёте — в приложении.', 'Detailed weather on your route and help in flight are in the app.');
-    let v; try { v = await verdict(f, lastRoute); } catch (e) { v = { fail: true }; }
-    if (box.querySelector('.verdict') !== out) return;
-    out.innerHTML = head + (v.later ? L('<p class="v">Прогноз на маршрут появится примерно за сутки до вылета.</p><p class="muted">В приложении Lull он появится сам.</p>', '<p class="v">The route forecast appears about a day before takeoff.</p><p class="muted">In the Lull app it shows up by itself.</p>')
-      : v.fail || v.none ? L('<p class="v">Сейчас проверить не получилось.</p><p class="muted">Погода в пути для этого рейса — в приложении Lull.</p>', '<p class="v">Couldn’t check right now.</p><p class="muted">Weather on your route for this flight is in the Lull app.</p>')
-      : `<p class="v">${L('«','“')}${esc(v.text)}${L('»','”')}</p><p class="muted">${L('Где именно, облака, ветер и солнце — в Lull. Первая проверка бесплатно.', 'Exactly where, plus clouds, wind and sun, in Lull. Your first check is free.')}</p><p class="muted" style="font-size:12px;margin-top:8px">${esc(v.src)} ${L('Официальные предупреждения о тряске — в приложении.', 'Official turbulence warnings are in the app.')}</p>`);
+    const out = box.querySelector('.verdict'); if (out) out.hidden = true;
+    const rr = $('cr-r'); if (rr) rr.textContent = L('Ветер на маршруте — ниже. Тряска, облака и солнце — в приложении Lull.', 'The wind on your route is below. Bumps, clouds and sun are in the Lull app.');
   }
-  box.addEventListener('click', e => { const b = e.target.closest('.fl button'); if (b) showVerdict(+b.dataset.i); });
+  box.addEventListener('click', e => { const b = e.target.closest('.fl button'); if (!b) return; const i = +b.dataset.i; showVerdict(i); showWind(flights[i], lastRoute).then(() => { const el = $('cwind'); if (el && !el.hidden) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }); });
+  window.__lullWind = showWind;
 
   async function search(){
     await load(); const r = route(); lastRoute = r;
