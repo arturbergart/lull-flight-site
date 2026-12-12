@@ -165,7 +165,7 @@ input.inp:focus-visible{box-shadow:0 0 0 3px rgba(17,17,17,.15)}
 .inp i{font-style:normal;font-size:12px;letter-spacing:.2em;color:var(--mute);align-self:center}
 .result{display:grid;grid-template-columns:1.2fr .8fr;gap:0;margin-top:24px;background:var(--white);border:1px solid var(--line);border-radius:24px;overflow:hidden}
 .result .l{padding:30px 34px}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0;padding-block:18px;border-block:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin:22px 0;padding-block:18px;border-block:1px solid var(--line)}
 .facts b{display:block;font-weight:300;font-size:28px;line-height:1.1}
 .line{display:flex;gap:14px;align-items:flex-start;font-size:19px}
 .line svg{flex:none;width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.5;margin-top:2px}
@@ -205,6 +205,9 @@ footer nav{display:flex;gap:22px;flex-wrap:wrap}
 .hwind{margin-top:22px;background:var(--white);border:1px solid var(--line);border-radius:28px;overflow:hidden;text-align:left}
 .hwind .whd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding:22px 32px;border-bottom:1px solid var(--line)}
 .hwind .whd b{font-weight:300;font-size:26px}
+.hwind .wfl{display:flex;flex-wrap:wrap;gap:14px 40px;padding:18px 32px;border-bottom:1px solid var(--line);background:var(--paper)}
+.hwind .wfl>div{min-width:0}.hwind .wfl b{display:block;font-weight:400;font-size:19px;line-height:1.25;margin-top:4px}.hwind .wfl small{display:block;font-size:13px;color:#8a877f;margin-top:2px}
+@media (max-width:820px){.hwind .wfl{padding:16px 18px;gap:12px 28px}.hwind .wfl b{font-size:17px}}
 .hwind .wbody{display:grid;grid-template-columns:minmax(0,440px) 1fr;gap:32px;padding:26px 32px 30px;align-items:center}
 .hwind canvas{display:block;width:100%;aspect-ratio:1;cursor:grab;touch-action:none;border-radius:24px}
 .hwind canvas:active{cursor:grabbing}
@@ -266,7 +269,7 @@ video::-webkit-media-controls{display:none!important}
     <div id="ts" style="display:none"></div>
     <div class="hres" id="cres" hidden><div class="result">
     <div class="l"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h3 style="font-size:28px" id="cr-t">Лондон → Нью-Йорк</h3><span style="display:inline-flex;align-items:center;gap:14px"><span class="cap" id="cr-d"></span><span id="cr-u"></span></span></div>
-      <div class="facts"><div><span class="cap">В воздухе</span><b id="cr-min">—</b></div><div><span class="cap">Расстояние</span><b id="cr-km">—</b></div><div><span class="cap">Высота</span><b id="cr-h">≈ 11 км</b></div></div>
+      <div class="facts"><div><span class="cap">В воздухе</span><b id="cr-min">—</b></div><div><span class="cap">Расстояние</span><b id="cr-km">—</b></div></div>
       <div id="cr-fl" aria-live="polite"><p class="muted">Нажмите «Найти рейс» — покажем рейсы на этот день.</p></div></div>
     <div class="r"><p style="margin:0;font-size:19px" id="cr-r">Погода в пути — тряска, облака, ветер и солнце — в Lull. Первая проверка бесплатно.</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">Взять этот рейс в Lull</a><div class="qr"><img src="/assets/qr.svg" alt="QR-код"><span>Или наведите камеру iPhone</span></div></div>
   </div></div>
@@ -371,6 +374,6 @@ video::-webkit-media-controls{display:none!important}
   const go = () => { const p = vids().filter(v => v.paused).map(v => v.play()); Promise.all(p).then(() => ev.forEach(e => document.removeEventListener(e, go)), () => {}); };
   ev.forEach(e => document.addEventListener(e, go, { passive: true })); }
 </script>
-<script src="/assets/check.js?v=6bdcee97"></script>
+<script src="/assets/check.js?v=075abd68"></script>
 </body>
 </html>

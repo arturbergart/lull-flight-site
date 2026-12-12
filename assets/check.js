@@ -88,7 +88,7 @@
     const a = BY[$('cf-a').dataset.code], b = BY[$('cf-b').dataset.code]; if (!a || !b) return null;
     const R = Math.PI / 180, h = Math.sin((b[5] - a[5]) * R / 2) ** 2 + Math.cos(a[5] * R) * Math.cos(b[5] * R) * Math.sin((b[6] - a[6]) * R / 2) ** 2;
     const km = 2 * 6371 * Math.asin(Math.sqrt(h)), min = Math.round((km / 840 + .6) * 60);
-    $('cr-t').textContent = `${a[CI]} → ${b[CI]}`; $('cr-km').textContent = dist(km); if ($('cr-h')) $('cr-h').textContent = cruise();
+    $('cr-t').textContent = `${a[CI]} → ${b[CI]}`; $('cr-km').textContent = dist(km); 
     const uh = $('cr-u'); if (uh && !uh.firstChild) uh.innerHTML = unitsHtml();
     $('cr-min').textContent = L(`≈ ${Math.floor(min / 60)} ч ${String(min % 60).padStart(2, '0')} мин`, `≈ ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`);
     return { a, b };
@@ -327,6 +327,20 @@
     frame();
     return { zoom, zoomable: zmax > base * 1.15, canZoom: () => [P.scale() / dpr > zmin + .5, P.scale() / dpr < zmax - .5], level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
   }
+  // the flight card above the globe: the plane, departure and arrival in local time, and the arrival on the visitor's own clock
+  const offMin = s => { const m = /([+-])(\d\d):?(\d\d)$/.exec(s || ''); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : null; };
+  function flightCard(f, r){
+    const d = f.departure || {}, a = f.arrival || {}, ds = d.scheduledTime || {}, as = a.scheduledTime || {}, ter = t => t ? L(`, терминал ${esc(t)}`, `, terminal ${esc(t)}`) : '';
+    const it = [];
+    if (f.aircraft && f.aircraft.model) it.push(`<div><span class="cap">${L('Самолёт', 'Aircraft')}</span><b>${esc(f.aircraft.model)}</b>${f.airline ? `<small>${esc(f.airline)}</small>` : ''}</div>`);
+    if (ds.local) it.push(`<div><span class="cap">${L('Вылет', 'Departs')}</span><b>${tm(ds)}${L(' местное', ' local')}</b><small>${esc(r.a[CI])}${ter(d.terminal)}</small></div>`);
+    if (as.local) { const t1 = Date.parse((as.utc || '').replace(' ', 'T')), ao = offMin(as.local), me = -new Date(t1).getTimezoneOffset();
+      let you = '';
+      if (isFinite(t1) && ao != null) { const df = ao - me, h = Math.abs(df) / 60, hs = Number.isInteger(h) ? String(h) : nf(Math.round(h * 10) / 10), my = new Date(t1).toLocaleTimeString(L('ru-RU', 'en-GB'), { hour: '2-digit', minute: '2-digit' });
+        you = df === 0 ? L('то же время, что у вас', 'same time as yours') : L(`у вас будет ${my} · разница ${df > 0 ? '+' : '−'}${hs} ч`, `${my} your time · ${df > 0 ? '+' : '−'}${hs} h`); }
+      it.push(`<div><span class="cap">${L('Прилёт', 'Arrives')}</span><b>${tm(as)}${L(' местное', ' local')}</b><small>${esc(r.b[CI])}${ter(a.terminal)}</small>${you ? `<small>${you}</small>` : ''}</div>`); }
+    return it.length ? `<div class="wfl">${it.join('')}</div>` : '';
+  }
   const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   async function showWind(f, r){
     const el = $('cwind'); if (!el) return;
@@ -335,7 +349,7 @@
     const hours = isFinite(t0) && isFinite(t1) && t1 > t0 ? (t1 - t0) / 36e5 : g.km / 840 + .6;
     const tabs = `<div class="wtabs" role="tablist"><button type="button" class="lk" data-t="b">${L('Тряска', 'Bumps')} ${LOCK}</button><button type="button" class="lk" data-t="c">${L('Облака', 'Clouds')} ${LOCK}</button><button type="button" class="on" aria-selected="true">${L('Ветер', 'Wind')}</button><button type="button" class="lk" data-t="s">${L('Солнце', 'Sun')} ${LOCK}</button></div>`;
     el.hidden = false;
-    el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b>${unitsHtml()}</div>
+    el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b>${unitsHtml()}</div>${flightCard(f, r)}
       <div class="wbody"><div class="wglobe"><div class="wcv"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><div class="wzm" hidden><button type="button" data-z="1" aria-label="${L('Приблизить', 'Zoom in')}">+</button><button type="button" data-z="-1" aria-label="${L('Отдалить', 'Zoom out')}">−</button></div></div><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
       <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div>
       <div class="wcta"><p>${L('Тряска, облака и солнце на этом рейсе — только в приложении Lull.', 'Bumps, clouds and sun on this flight are only in the Lull app.')}</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">${L('Взять этот рейс в Lull', 'Take this flight to Lull')}</a></div></div></div>`;
