@@ -7,6 +7,16 @@
   const $ = id => document.getElementById(id);
   const EN = document.documentElement.lang === 'en', L = (ru, en) => EN ? en : ru; // one script for both pages
   const CI = EN ? 2 : 1, CO = EN ? 4 : 3; // city / country columns in airports.json
+  // ---------- units: kilometres or miles (remembered; US English starts in miles) ----------
+  let UNIT = (() => { try { const v = localStorage.getItem('lull:units'); if (v === 'km' || v === 'mi') return v; } catch (e) {} return EN && /^en-US/i.test(navigator.language || '') ? 'mi' : 'km'; })();
+  const MI = () => UNIT === 'mi', nf = v => v.toLocaleString(L('ru-RU', 'en-GB'));
+  const dist = km => MI() ? `${nf(Math.round(km * .621371 / 10) * 10)} ${L('миль', 'mi')}` : `${nf(km >= 1000 ? Math.round(km / 10) * 10 : Math.round(km))} ${L('км', 'km')}`;
+  const spd = kmh => MI() ? `${nf(Math.round(kmh * .621371 / 10) * 10)} ${L('миль/ч', 'mph')}` : `${nf(kmh)} ${L('км/ч', 'km/h')}`;
+  const cruise = () => MI() ? L('≈ 36 000 фт', '≈ 36,000 ft') : L('≈ 11 км', '≈ 11 km');
+  const unitsHtml = () => `<span class="units" role="group" aria-label="${L('Единицы', 'Units')}"><button type="button" data-u="km" aria-pressed="${!MI()}">${L('км', 'km')}</button><button type="button" data-u="mi" aria-pressed="${MI()}">${L('мили', 'mi')}</button></span>`;
+  const onUnits = [];
+  document.addEventListener('click', e => { const b = e.target.closest('.units [data-u]'); if (!b || b.dataset.u === UNIT) return; UNIT = b.dataset.u; try { localStorage.setItem('lull:units', UNIT); } catch (_) {}
+    document.querySelectorAll('.units [data-u]').forEach(x => x.setAttribute('aria-pressed', x.dataset.u === UNIT)); onUnits.forEach(f => f()); });
   let AP = null, BY = {};
   // big airports first when several cities start the same way (New York before New Orleans)
   const POP = Object.fromEntries('LHR CDG JFK DXB IST FRA AMS BCN MAD FCO MUC LGW EWR LAX ORD ATL SFO MIA SIN HND NRT ICN HKG BKK DOH SVO DME LED TLV ATH VIE ZRH CPH OSL ARN HEL DUB LIS PRG WAW BUD BER HAM DUS BRU MXP YYZ YVR SYD MEL DEL BOM PEK PVG GRU EZE MEX CUN JNB CAI'.split(' ').map((c, i) => [c, i]));
@@ -78,11 +88,13 @@
     const a = BY[$('cf-a').dataset.code], b = BY[$('cf-b').dataset.code]; if (!a || !b) return null;
     const R = Math.PI / 180, h = Math.sin((b[5] - a[5]) * R / 2) ** 2 + Math.cos(a[5] * R) * Math.cos(b[5] * R) * Math.sin((b[6] - a[6]) * R / 2) ** 2;
     const km = 2 * 6371 * Math.asin(Math.sqrt(h)), min = Math.round((km / 840 + .6) * 60);
-    $('cr-t').textContent = `${a[CI]} → ${b[CI]}`; $('cr-km').textContent = (km >= 1000 ? Math.round(km / 10) * 10 : Math.round(km)).toLocaleString(L('ru-RU','en-GB')) + L(' км',' km');
+    $('cr-t').textContent = `${a[CI]} → ${b[CI]}`; $('cr-km').textContent = dist(km); if ($('cr-h')) $('cr-h').textContent = cruise();
+    const uh = $('cr-u'); if (uh && !uh.firstChild) uh.innerHTML = unitsHtml();
     $('cr-min').textContent = L(`≈ ${Math.floor(min / 60)} ч ${String(min % 60).padStart(2, '0')} мин`, `≈ ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`);
     return { a, b };
   }
   load().then(route);
+  onUnits.push(() => route());
   document.addEventListener('picked', route);
 
   // ---------- Turnstile: invisible, one token per search ----------
@@ -194,7 +206,7 @@
   function windText(R){
     const j = R.jet ? L(' Маршрут пересекает струйное течение — быстрый поток воздуха на высоте. Это обычное дело: пилоты знают о нём заранее и часто летят в нём, чтобы сэкономить время.', ' Your route crosses the jet stream, a fast river of air up high. That is normal: pilots know about it in advance and often ride it to save time.') : '';
     if (Math.abs(R.w) < 20 || !R.min) return L('На высоте полёта ветер слабый.', 'Light winds at cruise height.') + j;
-    const sp = `${Math.abs(R.w).toLocaleString(L('ru-RU', 'en-GB'))} ${L('км/ч', 'km/h')}`;
+    const sp = spd(Math.abs(R.w));
     return R.w > 0 ? L(`Попутный ветер на высоте полёта, ≈ ${sp}: полёт примерно на ${airWhen(-R.min)} быстрее, чем в штиль.`, `Tailwind at cruise height, ≈ ${sp}: about ${airWhen(-R.min)} quicker than in still air.`) + j
       : L(`Встречный ветер на высоте полёта, ≈ ${sp}: полёт примерно на ${airWhen(R.min)} дольше, чем в штиль.`, `Headwind at cruise height, ≈ ${sp}: about ${airWhen(R.min)} slower than in still air.`) + j;
   }
@@ -204,12 +216,14 @@
     const sm = R.A.map((p, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 2); k <= Math.min(R.A.length - 1, i + 2); k++) { s += R.A[k].al; n++; } return s / n; });
     let d = `M${X(0)} ${mid}`; R.A.forEach((p, i) => d += `L${X(p.f).toFixed(1)} ${Y(sm[i]).toFixed(1)}`); d += `L${X(1)} ${mid}Z`;
     let s = `<svg viewBox="0 0 ${w} ${h}" class="wgr" role="img" aria-label="${L('Ветер по ходу полёта', 'Wind along the flight')}">`;
-    [200, 100, -100, -200].forEach(v => s += `<line x1="${X(0)}" x2="${X(1)}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${X(0) - 8}" y="${Y(v) + 4}" text-anchor="end">${Math.abs(v)}</text>`);
+    const tk = MI() ? [120, 60] : [200, 100], f = MI() ? 1 / .621371 : 1; // ticks in the chosen unit, drawn on the km/h scale
+    [tk[0], tk[1], -tk[1], -tk[0]].forEach(v => s += `<line x1="${X(0)}" x2="${X(1)}" y1="${Y(v * f)}" y2="${Y(v * f)}" class="gl"/><text x="${X(0) - 8}" y="${Y(v * f) + 4}" text-anchor="end">${Math.abs(v)}</text>`);
     s += `<line x1="${X(0)}" x2="${X(1)}" y1="${mid}" y2="${mid}" class="z"/><text x="${X(0) - 8}" y="${mid + 4}" text-anchor="end">0</text>`;
-    s += `<text x="${X(0) + 6}" y="${Y(200) - 10}">${L('попутный, км/ч', 'tailwind, km/h')}</text><text x="${X(0) + 6}" y="${Y(-200) + 14}">${L('встречный, км/ч', 'headwind, km/h')}</text>`;
+    const un = MI() ? L('миль/ч', 'mph') : L('км/ч', 'km/h');
+    s += `<text x="${X(0) + 6}" y="${Y(200) - 10}">${L('попутный', 'tailwind')}, ${un}</text><text x="${X(0) + 6}" y="${Y(-200) + 14}">${L('встречный', 'headwind')}, ${un}</text>`;
     s += `<path d="${d}" class="ar"/>`;
     const j = R.A.reduce((a, b) => b.sp > a.sp ? b : a, R.A[0]);
-    if (j.sp >= 180) { const tx = L(`струйное течение ≈ ${Math.round(j.sp / 10) * 10} км/ч`, `jet stream ≈ ${Math.round(j.sp / 10) * 10} km/h`), jx = X(j.f), wd = tx.length * 6.1 + 18, x0 = jx + 4 + wd <= X(1) ? jx + 4 : Math.max(X(0), jx - 4 - wd);
+    if (j.sp >= 180) { const tx = `${L('струйное течение', 'jet stream')} ≈ ${spd(Math.round(j.sp / 10) * 10)}`, jx = X(j.f), wd = tx.length * 6.1 + 18, x0 = jx + 4 + wd <= X(1) ? jx + 4 : Math.max(X(0), jx - 4 - wd);
       s += `<line x1="${jx}" x2="${jx}" y1="${Y(220)}" y2="${Y(-220)}" class="jl"/><rect x="${x0.toFixed(1)}" y="${Y(200) - 4}" width="${wd.toFixed(1)}" height="20" rx="10" class="jb"/><text x="${(x0 + wd / 2).toFixed(1)}" y="${Y(200) + 10}" text-anchor="middle" class="jt">${tx}</text>`; }
     const H = Math.max(1, Math.round(hours)), step = H > 10 ? 2 : 1;
     const ks = []; for (let k = step; k / hours <= 1.001; k += step) ks.push(k);
@@ -295,7 +309,7 @@
     const hours = isFinite(t0) && isFinite(t1) && t1 > t0 ? (t1 - t0) / 36e5 : g.km / 840 + .6;
     const tabs = `<div class="wtabs" role="tablist"><button type="button" class="lk" data-t="b">${L('Тряска', 'Bumps')} ${LOCK}</button><button type="button" class="lk" data-t="c">${L('Облака', 'Clouds')} ${LOCK}</button><button type="button" class="on" aria-selected="true">${L('Ветер', 'Wind')}</button><button type="button" class="lk" data-t="s">${L('Солнце', 'Sun')} ${LOCK}</button></div>`;
     el.hidden = false;
-    el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b><span class="cap">${L('Погода в пути', 'Weather on your route')}</span></div>
+    el.innerHTML = `<div class="whd"><b>${esc(r.a[CI])} → ${esc(r.b[CI])}${f.number ? ' · ' + esc(f.number) : ''}</b>${unitsHtml()}</div>
       <div class="wbody"><div class="wglobe"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
       <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div>
       <div class="wcta"><p>${L('Тряска, облака и солнце на этом рейсе — только в приложении Lull.', 'Bumps, clouds and sun on this flight are only in the Lull app.')}</p><a class="pill dark" href="https://apps.apple.com/app/id6835087575">${L('Взять этот рейс в Lull', 'Take this flight to Lull')}</a></div></div></div>`;
@@ -306,9 +320,11 @@
     const R = inPack ? windAlong(W, g, t0, hours) : null;
     const run = String(new Date(W.m.run).getUTCHours()).padStart(2, '0'), md = W.m.src === 'gfs' ? 'NOAA GFS' : 'ECMWF';
     const now = Date.now(), tW = R ? t0 + hours * 18e5 : Math.max(W.T[0], Math.min(W.T[W.T.length - 1], now));
-    el.querySelector('.wtxt').innerHTML = R
-      ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте около 10 км. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at about 10 km. A forecast, not a promise.`)}</p>${windGraph(R, hours)}`
-      : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`;
+    const alt = () => MI() ? L('около 34 000 фт', 'about 34,000 ft') : L('около 10 км', 'about 10 km');
+    const paint = () => { const t = el.querySelector('.wtxt'); if (!t) return; t.innerHTML = R
+      ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте ${alt()}. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at ${alt()}. A forecast, not a promise.`)}</p>${windGraph(R, hours)}`
+      : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`; };
+    paint(); onUnits.length = Math.min(onUnits.length, 1); onUnits.push(paint);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     try { await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; }
   }
