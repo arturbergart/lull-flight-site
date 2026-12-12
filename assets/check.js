@@ -320,12 +320,12 @@
     cv.addEventListener('pointermove', e => { if (!drag) return; const k = 75 / (P.scale() / dpr) ; P.rotate([drag.r[0] + (e.clientX - drag.x) * k, Math.max(-80, Math.min(80, drag.r[1] - (e.clientY - drag.y) * k))]); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); });
     const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     // zoom: the + / − buttons (the page keeps the mouse wheel for scrolling)
-    const zmin = base, zmax = base * 8;
+    const zmin = base, zmax = Math.max(base, Math.min(base * 8, S * .36 / Math.max(.02, Math.sin(Math.min(d / 2, 1.2))))), home = P.rotate();
     const zoom = async f => { const n = Math.max(zmin, Math.min(zmax, P.scale() / dpr * f)); if (Math.abs(n - P.scale() / dpr) < .5) return;
       if (n > base * 1.8 && !LAND50) { try { LAND50 = await (await fetch(ASSET + 'land50.json')).json(); } catch (e) {} }
-      if (n > base * 1.8 && LAND50) LAND = LAND50; P.scale(n * dpr); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); };
+      if (n > base * 1.8 && LAND50) LAND = LAND50; P.scale(n * dpr); if (f > 1) P.rotate(home); dirty = true; frame.still = false; parts.forEach(p => p.ll = null); if (!NP) frame(); };
     frame();
-    return { zoom, canZoom: () => [P.scale() / dpr > zmin + .5, P.scale() / dpr < zmax - .5], level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
+    return { zoom, zoomable: zmax > base * 1.15, canZoom: () => [P.scale() / dpr > zmin + .5, P.scale() / dpr < zmax - .5], level(li){ fill(li); parts.forEach(p => p.ll = null); tc.clearRect(0, 0, trail.width, trail.height); frame.still = false; if (!NP) { dirty = true; frame(); } } };
   }
   const LOCK = '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
   async function showWind(f, r){
@@ -360,7 +360,7 @@
     let GL = null;
     try { GL = await windGlobe(el.querySelector('canvas'), W, r.a, r.b, g, tW, reduce); } catch (e) { console.error('globe', e); el.querySelector('.wglobe').hidden = true; return; }
     const zm = el.querySelector('.wzm'), zs = () => { const [o, i] = GL.canZoom(); zm.children[0].disabled = !i; zm.children[1].disabled = !o; };
-    zm.hidden = false; zs(); zm.addEventListener('click', async e => { const b = e.target.closest('[data-z]'); if (!b || b.disabled) return; await GL.zoom(+b.dataset.z > 0 ? 1.6 : 1 / 1.6); zs(); });
+    zm.hidden = !GL.zoomable; zs(); zm.addEventListener('click', async e => { const b = e.target.closest('[data-z]'); if (!b || b.disabled) return; await GL.zoom(+b.dataset.z > 0 ? 1.6 : 1 / 1.6); zs(); });
     // heights, as the pill bar on the app's wind screen: the pack's 10.4 km first, the others from the small wind file
     try { X = await wxlLoad(W); } catch (e) {}
     if (!X) return;
