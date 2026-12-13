@@ -350,7 +350,7 @@
     el.innerHTML = `${flightCard(f, r)}
       <div class="wbody"><div class="wglobe"><div class="wcv"><canvas aria-label="${L('Глобус: ветер на высоте полёта и ваш маршрут', 'Globe: wind at flight height and your route')}" role="img"></canvas><div class="wzm" hidden><button type="button" data-z="1" aria-label="${L('Приблизить', 'Zoom in')}">+</button><button type="button" data-z="-1" aria-label="${L('Отдалить', 'Zoom out')}">−</button></div></div><p class="muted whint">${L('Потяните, чтобы повернуть', 'Drag to turn')}</p></div>
       <div class="wside">${tabs}<p class="wlock" hidden></p><div class="wtxt"><p class="muted">${L('Смотрим ветер на маршруте…', 'Checking the wind on your route…')}</p></div></div></div>`;
-    el.querySelector('.wtabs').addEventListener('click', e => { const b = e.target.closest('.lk'); if (!b) return; const n = el.querySelector('.wlock'); n.hidden = false;
+    el.querySelector('.wtabs').addEventListener('click', e => { const b = e.target.closest('.lk'); if (!b) return; const n = el.querySelector('.wlock'); n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => { n.hidden = true; }, 5000);
       n.textContent = L(`«${b.textContent.trim()}» — только в приложении Lull. На сайте бесплатно показываем ветер.`, `“${b.textContent.trim()}” is only in the Lull app. Here on the website the wind is free.`); });
     let W; try { W = await wxpLoad(); } catch (e) { el.querySelector('.wtxt').innerHTML = `<p class="v">${L('Сейчас проверить не получилось.', 'Couldn’t check right now.')}</p>`; return; }
     const inPack = isFinite(t0) && t0 <= W.T[W.T.length - 1] + 3 * 36e5 && t0 + hours * 36e5 >= W.T[0] - 3 * 36e5;
@@ -365,7 +365,7 @@
       return RG ? `<p class="gcap">${L(`Ветер по ходу полёта на высоте ${hkm(X.m.km[gli])}`, `Wind along the flight at ${hkm(X.m.km[gli])}`)}</p>${windGraph(RG, hours)}` : ''; };
     const paint = () => { const t = el.querySelector('.wtxt'); if (!t) return; t.innerHTML = R
       ? `<p class="v">${L('«', '“')}${esc(windText(R))}${L('»', '”')}</p><p class="src">${L(`Прогноз: ${md}, расчёт ${run}:00 UTC, ветер на высоте ${alt()}. Прогноз, а не обещание.`, `Forecast: ${md}, run ${run}:00 UTC, wind at ${alt()}. A forecast, not a promise.`)}</p>${graph()}`
-      : `<p class="v">${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p>`; };
+      : `<div class="wsoon"><p>${L('Прогноз ветра на ваш рейс появится примерно за сутки до вылета.', 'The wind forecast for your flight appears about a day before takeoff.')}</p><p class="src">${L(`На глобусе — ветер на высоте полёта сейчас. ${md}, расчёт ${run}:00 UTC.`, `The globe shows the wind at flight height now. ${md}, run ${run}:00 UTC.`)}</p></div>`; };
     const facts = document.querySelector('#cres .facts'); if (facts) facts.hidden = true;
     const card = () => { const o = el.querySelector('.wfl'), n = flightCard(f, r); if (o && n) o.outerHTML = n; };
     paint(); onUnits.length = Math.min(onUnits.length, 1); onUnits.push(paint, card);
